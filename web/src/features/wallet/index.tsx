@@ -29,6 +29,7 @@ import { BillingHistoryDialog } from './components/dialogs/billing-history-dialo
 import { CreemConfirmDialog } from './components/dialogs/creem-confirm-dialog'
 import { PaymentConfirmDialog } from './components/dialogs/payment-confirm-dialog'
 import { TransferDialog } from './components/dialogs/transfer-dialog'
+import { WechatPayQrDialog } from './components/dialogs/wechat-pay-qr-dialog'
 import { RechargeFormCard } from './components/recharge-form-card'
 import { SubscriptionPlansCard } from './components/subscription-plans-card'
 import { WalletStatsCard } from './components/wallet-stats-card'
@@ -41,6 +42,8 @@ import {
   useCreemPayment,
   useWaffoPayment,
   useWaffoPancakePayment,
+  useAlipayDirectPayment,
+  useWechatDirectPayment,
 } from './hooks'
 import {
   getDefaultPaymentType,
@@ -108,6 +111,15 @@ export function Wallet(props: WalletProps) {
   const { processing: waffoProcessing, processWaffoPayment } = useWaffoPayment()
   const { processing: pancakeProcessing, processWaffoPancakePayment } =
     useWaffoPancakePayment()
+  const { processing: alipayDirectProcessing, processAlipayDirectPayment } =
+    useAlipayDirectPayment()
+  const {
+    processing: wechatDirectProcessing,
+    codeUrl: wechatCodeUrl,
+    qrOpen: wechatQrOpen,
+    setQrOpen: setWechatQrOpen,
+    processWechatDirectPayment,
+  } = useWechatDirectPayment()
 
   // Fetch and refresh user data
   const fetchUser = useCallback(async () => {
@@ -202,6 +214,8 @@ export function Wallet(props: WalletProps) {
         regular: processPayment,
         waffo: processWaffoPayment,
         waffoPancake: processWaffoPancakePayment,
+        alipayDirect: processAlipayDirectPayment,
+        wechatDirect: processWechatDirectPayment,
       }
     )
 
@@ -360,9 +374,21 @@ export function Wallet(props: WalletProps) {
         paymentAmount={paymentAmount}
         paymentMethod={selectedPaymentMethod}
         calculating={calculating}
-        processing={processing || waffoProcessing || pancakeProcessing}
+        processing={
+          processing ||
+          waffoProcessing ||
+          pancakeProcessing ||
+          alipayDirectProcessing ||
+          wechatDirectProcessing
+        }
         discountRate={getDiscountRate()}
         usdExchangeRate={effectiveUsdExchangeRate}
+      />
+
+      <WechatPayQrDialog
+        open={wechatQrOpen}
+        onOpenChange={setWechatQrOpen}
+        codeUrl={wechatCodeUrl}
       />
 
       <TransferDialog

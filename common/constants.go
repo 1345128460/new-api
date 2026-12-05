@@ -75,6 +75,17 @@ var TelegramOAuthEnabled = false
 var TurnstileCheckEnabled = false
 var RegisterEnabled = true
 
+var KYCEnabled = false           // 实名认证门禁总开关：开启后未认证用户被全站拦截
+var KYCPersonalEnabled = true    // 个人认证路径：支付宝扫码刷脸
+var KYCEnterpriseEnabled = false // 企业认证路径：法人支付宝扫码刷脸 + 企业三要素核验
+
+// KYC 认证状态（面向控制台 DTO 的显式三态，避免前端从布尔值推断豁免）
+const (
+	KycStatusVerified   = "verified"   // 有真实核验记录
+	KycStatusExempt     = "exempt"     // 管理员豁免（无核验记录）
+	KycStatusUnverified = "unverified" // 普通用户未认证
+)
+
 var EmailDomainRestrictionEnabled = false // 是否启用邮箱域名限制
 var EmailAliasRestrictionEnabled = false  // 是否启用邮箱别名限制
 var EmailDomainWhitelist = []string{

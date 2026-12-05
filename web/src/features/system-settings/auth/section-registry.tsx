@@ -21,10 +21,35 @@ import { createSectionRegistry } from '../utils/section-registry'
 import { BasicAuthSection } from './basic-auth-section'
 import { BotProtectionSection } from './bot-protection-section'
 import { CustomOAuthSection } from './custom-oauth/custom-oauth-section'
+import { KycSettingsSection } from './kyc-settings-section'
 import { OAuthSection } from './oauth-section'
 import { PasskeySection } from './passkey-section'
 
 const AUTH_SECTIONS = [
+  {
+    id: 'kyc',
+    titleKey: 'Identity Verification',
+    build: (settings: AuthSettings) => (
+      <KycSettingsSection
+        defaultValues={{
+          KYCEnabled: settings.KYCEnabled,
+          KYCPersonalEnabled: settings.KYCPersonalEnabled,
+          KYCEnterpriseEnabled: settings.KYCEnterpriseEnabled,
+          KYCSceneId: settings.KYCSceneId,
+          KYCMaxAttemptsPerDay: settings.KYCMaxAttemptsPerDay,
+          KYCBizCheckEnabled: settings.KYCBizCheckEnabled,
+          KYCBizCheckEndpoint: settings.KYCBizCheckEndpoint,
+          KYCBizCheckAppCode: settings.KYCBizCheckAppCode,
+          KYCAccessKeyId: settings.KYCAccessKeyId,
+          KYCAccessKeySecret: settings.KYCAccessKeySecret,
+          KYCAesKey: settings.KYCAesKey,
+          KYCProvider: settings.KYCProvider,
+          KYCProductCode: settings.KYCProductCode,
+          KYCCertifyUrlType: settings.KYCCertifyUrlType,
+        }}
+      />
+    ),
+  },
   {
     id: 'basic-auth',
     titleKey: 'Basic Authentication',

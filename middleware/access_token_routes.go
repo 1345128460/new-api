@@ -93,6 +93,8 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"POST /api/user/waffo/pay":                     accessTokenScopeRule("wallet:write"),
 	"POST /api/user/waffo-pancake/amount":          accessTokenScopeRule("wallet:read"),
 	"POST /api/user/waffo-pancake/pay":             accessTokenScopeRule("wallet:write"),
+	"POST /api/user/alipay/pay":                    accessTokenScopeRule("wallet:write"),
+	"POST /api/user/wechat/pay":                    accessTokenScopeRule("wallet:write"),
 	"POST /api/user/aff_transfer":                  accessTokenScopeRule("wallet:write"),
 	"PUT /api/user/setting":                        accessTokenScopeRule("profile:write"),
 	"GET /api/user/2fa/status":                     accessTokenScopeRule("account_security:read"),
@@ -104,6 +106,9 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"POST /api/user/checkin":                       accessTokenScopeRule("wallet:write"),
 	"GET /api/user/oauth/bindings":                 accessTokenScopeRule("account_security:read"),
 	"DELETE /api/user/oauth/bindings/:provider_id": accessTokenScopeRule("account_security:write"),
+	"GET /api/user/verification":                   accessTokenScopeRule("profile:read"),
+	"GET /api/user/verification/status":            accessTokenScopeRule("profile:read"),
+	"POST /api/user/verification/start":            accessTokenScopeRule("account_security:write"),
 
 	// router/api-router.go: /api/user (admin)
 	"GET /api/user/":                                   accessTokenScopeRule("user:read"),
@@ -120,6 +125,7 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"DELETE /api/user/:id":                             accessTokenScopeRule("user:write"),
 	"DELETE /api/user/:id/reset_passkey":               accessTokenScopeRule("user:write"),
 	"GET /api/user/2fa/stats":                          accessTokenScopeRule("user:read"),
+	"GET /api/user/verification/list":                  accessTokenScopeRule("user:read"),
 	"DELETE /api/user/:id/2fa":                         accessTokenScopeRule("user:write"),
 
 	// router/api-router.go: /api/subscription
@@ -145,6 +151,7 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 
 	// router/api-router.go: /api/option
 	"GET /api/option/":                                           accessTokenScopeRule("option:read"),
+	"GET /api/option/kyc/config/status":                          accessTokenScopeRule("option:read"),
 	"GET /api/option/request_policy":                             accessTokenScopeRule("option:read"),
 	"PATCH /api/option/request_policy":                           accessTokenScopeRule("option:write"),
 	"PUT /api/option/":                                           accessTokenScopeRule("option:write"),

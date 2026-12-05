@@ -495,6 +495,7 @@ func buildSelfUserData(user *model.User) map[string]any {
 	userSetting := user.GetSetting()
 	permissions := calculateUserPermissions(user.Role)
 	permissions["admin_permissions"] = authz.Capabilities(user.Id, user.Role)
+	kycStatus := model.KycStatusOf(user.Role, user.Id)
 	return map[string]any{
 		"id":                user.Id,
 		"username":          user.Username,
@@ -502,6 +503,8 @@ func buildSelfUserData(user *model.User) map[string]any {
 		"has_password":      user.HasPassword,
 		"role":              user.Role,
 		"status":            user.Status,
+		"kyc_status":        kycStatus,
+		"kyc_verified":      kycStatus != common.KycStatusUnverified,
 		"email":             user.Email,
 		"github_id":         user.GitHubId,
 		"discord_id":        user.DiscordId,

@@ -38,6 +38,19 @@ export const Route = createFileRoute('/_authenticated')({
         search: { redirect: location.href },
       })
     }
+
+    // Identity-verification gate: unverified accounts may only reach the
+    // verification page (the backend enforces the same rule per request).
+    // The backend reports the explicit status: 'exempt' for admins.
+    const kycStatus =
+      auth.user.kyc_status ??
+      (auth.user.kyc_verified === false ? 'unverified' : 'verified')
+    if (
+      kycStatus === 'unverified' &&
+      location.pathname !== '/verify-identity'
+    ) {
+      throw redirect({ to: '/verify-identity', replace: true })
+    }
   },
   component: AuthenticatedLayout,
 })

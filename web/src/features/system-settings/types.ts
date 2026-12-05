@@ -162,6 +162,20 @@ export type AuthSettings = {
   EmailVerificationEnabled: boolean
   RegisterEnabled: boolean
   EmailDomainRestrictionEnabled: boolean
+  KYCEnabled: boolean
+  KYCPersonalEnabled: boolean
+  KYCEnterpriseEnabled: boolean
+  KYCSceneId: string
+  KYCMaxAttemptsPerDay: number
+  KYCBizCheckEnabled: boolean
+  KYCBizCheckEndpoint: string
+  KYCBizCheckAppCode: string
+  KYCAccessKeyId: string
+  KYCAccessKeySecret: string
+  KYCAesKey: string
+  KYCProvider: string
+  KYCProductCode: string
+  KYCCertifyUrlType: string
   EmailAliasRestrictionEnabled: boolean
   EmailDomainWhitelist: string
   ServerAddress: string
@@ -333,6 +347,14 @@ export type BillingSettings = {
   CreemWebhookSecret: string
   CreemTestMode: boolean
   CreemProducts: string
+  AlipayAppId: string
+  AlipayPrivateKey: string
+  AlipayPublicKey: string
+  WeChatPayAppId: string
+  WeChatPayMerchantId: string
+  WeChatPaySerialNo: string
+  WeChatPayPrivateKey: string
+  WeChatPayApiV3Key: string
   WaffoEnabled: boolean
   WaffoApiKey: string
   WaffoPrivateKey: string

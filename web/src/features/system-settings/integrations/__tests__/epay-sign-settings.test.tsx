@@ -53,6 +53,14 @@ const defaults: PaymentValues = {
   CreemWebhookSecret: '',
   CreemTestMode: false,
   CreemProducts: '[]',
+  AlipayAppId: '',
+  AlipayPrivateKey: '',
+  AlipayPublicKey: '',
+  WeChatPayAppId: '',
+  WeChatPayMerchantId: '',
+  WeChatPaySerialNo: '',
+  WeChatPayPrivateKey: '',
+  WeChatPayApiV3Key: '',
 }
 
 function PaymentFixture(props: { values: PaymentValues }) {

@@ -9,6 +9,7 @@ import (
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/pkg/jsplugin"
+	"github.com/QuantumNous/new-api/service/kyc"
 	"github.com/QuantumNous/new-api/setting"
 	"github.com/QuantumNous/new-api/setting/config"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
@@ -48,6 +49,22 @@ func InitOptionMap() {
 	common.OptionMap["WeChatAuthEnabled"] = strconv.FormatBool(common.WeChatAuthEnabled)
 	common.OptionMap["TurnstileCheckEnabled"] = strconv.FormatBool(common.TurnstileCheckEnabled)
 	common.OptionMap["RegisterEnabled"] = strconv.FormatBool(common.RegisterEnabled)
+
+	// KYC（实名认证）
+	common.OptionMap["KYCEnabled"] = strconv.FormatBool(common.KYCEnabled)
+	common.OptionMap["KYCPersonalEnabled"] = strconv.FormatBool(common.KYCPersonalEnabled)
+	common.OptionMap["KYCEnterpriseEnabled"] = strconv.FormatBool(common.KYCEnterpriseEnabled)
+	common.OptionMap["KYCProvider"] = "aliyun"
+	common.OptionMap["KYCSceneId"] = ""
+	common.OptionMap["KYCProductCode"] = "ALIYUN"
+	common.OptionMap["KYCCertifyUrlType"] = "HTTPS"
+	common.OptionMap["KYCBizCheckEnabled"] = "true"
+	common.OptionMap["KYCBizCheckEndpoint"] = ""
+	common.OptionMap["KYCBizCheckAppCode"] = ""
+	common.OptionMap["KYCMaxAttemptsPerDay"] = "5"
+	common.OptionMap["KYCAccessKeyId"] = ""
+	common.OptionMap["KYCAccessKeySecret"] = ""
+	common.OptionMap["KYCAesKey"] = ""
 	common.OptionMap["AutomaticDisableChannelEnabled"] = strconv.FormatBool(common.AutomaticDisableChannelEnabled)
 	common.OptionMap["AutomaticEnableChannelEnabled"] = strconv.FormatBool(common.AutomaticEnableChannelEnabled)
 	common.OptionMap["LogConsumeEnabled"] = strconv.FormatBool(common.LogConsumeEnabled)
@@ -128,6 +145,14 @@ func InitOptionMap() {
 	common.OptionMap["WaffoPancakeMinTopUp"] = strconv.Itoa(setting.WaffoPancakeMinTopUp)
 	common.OptionMap["WaffoPancakeStoreID"] = setting.WaffoPancakeStoreID
 	common.OptionMap["WaffoPancakeProductID"] = setting.WaffoPancakeProductID
+	common.OptionMap["AlipayAppId"] = setting.AlipayAppId
+	common.OptionMap["AlipayPrivateKey"] = setting.AlipayPrivateKey
+	common.OptionMap["AlipayPublicKey"] = setting.AlipayPublicKey
+	common.OptionMap["WeChatPayAppId"] = setting.WeChatPayAppId
+	common.OptionMap["WeChatPayMerchantId"] = setting.WeChatPayMerchantId
+	common.OptionMap["WeChatPaySerialNo"] = setting.WeChatPaySerialNo
+	common.OptionMap["WeChatPayPrivateKey"] = setting.WeChatPayPrivateKey
+	common.OptionMap["WeChatPayApiV3Key"] = setting.WeChatPayApiV3Key
 	common.OptionMap["TopupGroupRatio"] = common.TopupGroupRatio2JSONString()
 	common.OptionMap["Chats"] = setting.Chats2JsonString()
 	common.OptionMap["AutoGroups"] = setting.AutoGroups2JsonString()
@@ -502,6 +527,16 @@ func updateOptionMap(key string, value string) (err error) {
 			setting.DefaultUseAutoGroup = boolValue
 		case "ExposeRatioEnabled":
 			ratio_setting.SetExposeRatioEnabled(boolValue)
+		case "KYCEnabled":
+			common.KYCEnabled = boolValue
+		case "KYCPersonalEnabled":
+			common.KYCPersonalEnabled = boolValue
+			kyc.SetEnabled(key, boolValue)
+		case "KYCEnterpriseEnabled":
+			common.KYCEnterpriseEnabled = boolValue
+			kyc.SetEnabled(key, boolValue)
+		case "KYCBizCheckEnabled":
+			kyc.SetEnabled(key, boolValue)
 		}
 	}
 	if key == setting.TaskPluginDisabledFactoryKeysKey {
@@ -510,6 +545,26 @@ func updateOptionMap(key string, value string) (err error) {
 	switch key {
 	case "EmailDomainWhitelist":
 		common.EmailDomainWhitelist = strings.Split(value, ",")
+	case "KYCProvider":
+		kyc.Set(key, value)
+	case "KYCSceneId":
+		kyc.Set(key, value)
+	case "KYCProductCode":
+		kyc.Set(key, value)
+	case "KYCCertifyUrlType":
+		kyc.Set(key, value)
+	case "KYCBizCheckEndpoint":
+		kyc.Set(key, value)
+	case "KYCBizCheckAppCode":
+		kyc.Set(key, value)
+	case "KYCAccessKeyId":
+		kyc.Set(key, value)
+	case "KYCAccessKeySecret":
+		kyc.Set(key, value)
+	case "KYCAesKey":
+		kyc.Set(key, value)
+	case "KYCMaxAttemptsPerDay":
+		kyc.Set(key, value)
 	case "SMTPServer":
 		common.SMTPServer = value
 	case "SMTPPort":
@@ -613,6 +668,22 @@ func updateOptionMap(key string, value string) (err error) {
 		setting.WaffoPancakeUnitPrice, _ = strconv.ParseFloat(value, 64)
 	case "WaffoPancakeMinTopUp":
 		setting.WaffoPancakeMinTopUp, _ = strconv.Atoi(value)
+	case "AlipayAppId":
+		setting.AlipayAppId = value
+	case "AlipayPrivateKey":
+		setting.AlipayPrivateKey = value
+	case "AlipayPublicKey":
+		setting.AlipayPublicKey = value
+	case "WeChatPayAppId":
+		setting.WeChatPayAppId = value
+	case "WeChatPayMerchantId":
+		setting.WeChatPayMerchantId = value
+	case "WeChatPaySerialNo":
+		setting.WeChatPaySerialNo = value
+	case "WeChatPayPrivateKey":
+		setting.WeChatPayPrivateKey = value
+	case "WeChatPayApiV3Key":
+		setting.WeChatPayApiV3Key = value
 	case "TopupGroupRatio":
 		err = common.UpdateTopupGroupRatioByJSONString(value)
 	case "GitHubClientId":

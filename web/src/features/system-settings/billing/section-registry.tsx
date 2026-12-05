@@ -158,6 +158,14 @@ const BILLING_SECTIONS = [
           CreemWebhookSecret: settings.CreemWebhookSecret,
           CreemTestMode: settings.CreemTestMode,
           CreemProducts: settings.CreemProducts,
+          AlipayAppId: settings.AlipayAppId ?? '',
+          AlipayPrivateKey: settings.AlipayPrivateKey ?? '',
+          AlipayPublicKey: settings.AlipayPublicKey ?? '',
+          WeChatPayAppId: settings.WeChatPayAppId ?? '',
+          WeChatPayMerchantId: settings.WeChatPayMerchantId ?? '',
+          WeChatPaySerialNo: settings.WeChatPaySerialNo ?? '',
+          WeChatPayPrivateKey: settings.WeChatPayPrivateKey ?? '',
+          WeChatPayApiV3Key: settings.WeChatPayApiV3Key ?? '',
         }}
         waffoDefaultValues={{
           WaffoEnabled: settings.WaffoEnabled ?? false,

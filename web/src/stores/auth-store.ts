@@ -35,6 +35,9 @@ export interface AuthUser {
   email?: string
   role: number
   status?: number
+  /** 'verified' 有核验记录 / 'exempt' 管理员豁免 / 'unverified' 未认证 */
+  kyc_status?: 'verified' | 'exempt' | 'unverified'
+  kyc_verified?: boolean
   group?: string
   quota?: number
   used_quota?: number

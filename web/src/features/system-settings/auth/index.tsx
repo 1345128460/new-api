@@ -71,6 +71,20 @@ const defaultAuthSettings: AuthSettings = {
   'passkey.allow_insecure_origin': false,
   'passkey.user_verification': 'preferred',
   'passkey.attachment_preference': '',
+  KYCEnabled: false,
+  KYCPersonalEnabled: true,
+  KYCEnterpriseEnabled: false,
+  KYCSceneId: '',
+  KYCMaxAttemptsPerDay: 5,
+  KYCBizCheckEnabled: true,
+  KYCBizCheckEndpoint: '',
+  KYCBizCheckAppCode: '',
+  KYCAccessKeyId: '',
+  KYCAccessKeySecret: '',
+  KYCAesKey: '',
+  KYCProvider: 'aliyun',
+  KYCProductCode: 'ALIYUN',
+  KYCCertifyUrlType: 'HTTPS',
 }
 
 export function AuthSettings() {

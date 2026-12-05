@@ -62,6 +62,10 @@ func authHelper(c *gin.Context, minRole int) {
 		abortWithWebMessage(c, http.StatusUnauthorized, "AUTH_USER_DISABLED", common.NewMessage("User has been banned"))
 		return
 	}
+	if kycGateEnforced() && userBlockedByKyc(user.Id, user.Role) && !kycPathAllowed(c.Request.Method, c.Request.URL.Path) {
+		abortKycRequired(c)
+		return
+	}
 	if user.Role < minRole {
 		abortWithWebMessage(c, http.StatusForbidden, "AUTH_INSUFFICIENT_PRIVILEGE", common.NewMessage("Unauthorized, insufficient privileges"))
 		return
@@ -120,9 +124,15 @@ func TryUserAuth() func(c *gin.Context) {
 			}
 		}
 		if credentialKind != dashboardCredentialUnmatched {
-			setDashboardAuthContext(c, user, identity, credentialKind == dashboardCredentialPAT)
-			if credentialKind == dashboardCredentialPAT {
-				setAccessTokenContext(c, lookup)
+			// Optional authentication never elevates an unverified account:
+			// with the KYC gate on, the request stays anonymous.
+			if kycGateEnforced() && userBlockedByKyc(user.Id, user.Role) {
+				credentialKind = dashboardCredentialUnmatched
+			} else {
+				setDashboardAuthContext(c, user, identity, credentialKind == dashboardCredentialPAT)
+				if credentialKind == dashboardCredentialPAT {
+					setAccessTokenContext(c, lookup)
+				}
 			}
 		}
 		c.Next()
@@ -443,6 +453,10 @@ func TokenOrUserAuth() func(c *gin.Context) {
 				writeDashboardAuthError(c, err)
 				return
 			}
+			if kycGateEnforced() && userBlockedByKyc(user.Id, user.Role) {
+				abortKycRequired(c)
+				return
+			}
 			setDashboardAuthContext(c, user, identity, false)
 			c.Next()
 			return
@@ -520,6 +534,11 @@ func TokenAuthReadOnly() func(c *gin.Context) {
 		}
 		if userCache.Status != common.UserStatusEnabled {
 			common.ApiErrorStatus(c, http.StatusForbidden, errors.New(common.TranslateMessage(c, i18n.MsgAuthUserBanned)))
+			c.Abort()
+			return
+		}
+		if kycGateEnforced() && userBlockedByKyc(token.UserId, userCache.Role) {
+			common.ApiErrorStatus(c, http.StatusForbidden, errors.New(common.TranslateMessage(c, i18n.MsgAuthKycRequired)))
 			c.Abort()
 			return
 		}
@@ -625,6 +644,10 @@ func TokenAuth() func(c *gin.Context) {
 		userEnabled := userCache.Status == common.UserStatusEnabled
 		if !userEnabled {
 			abortWithOpenAiMessage(c, http.StatusForbidden, common.TranslateMessage(c, i18n.MsgAuthUserBanned))
+			return
+		}
+		if kycGateEnforced() && userBlockedByKyc(token.UserId, userCache.Role) {
+			abortWithOpenAiMessage(c, http.StatusForbidden, common.TranslateMessage(c, i18n.MsgAuthKycRequired))
 			return
 		}
 

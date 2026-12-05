@@ -92,6 +92,44 @@ func isWaffoPancakeWebhookEnabled() bool {
 	return isWaffoPancakeTopUpEnabled()
 }
 
+func isAlipayTopUpEnabled() bool {
+	if !isPaymentComplianceConfirmed() {
+		return false
+	}
+	// Presence-of-credentials = enabled，与 Stripe / Creem 一致。
+	return strings.TrimSpace(setting.AlipayAppId) != "" &&
+		strings.TrimSpace(setting.AlipayPrivateKey) != "" &&
+		strings.TrimSpace(setting.AlipayPublicKey) != ""
+}
+
+func isAlipayWebhookConfigured() bool {
+	return isAlipayTopUpEnabled()
+}
+
+func isAlipayWebhookEnabled() bool {
+	return isAlipayTopUpEnabled()
+}
+
+func isWechatTopUpEnabled() bool {
+	if !isPaymentComplianceConfirmed() {
+		return false
+	}
+	// Presence-of-credentials = enabled，与 Stripe / Creem 一致。
+	return strings.TrimSpace(setting.WeChatPayAppId) != "" &&
+		strings.TrimSpace(setting.WeChatPayMerchantId) != "" &&
+		strings.TrimSpace(setting.WeChatPaySerialNo) != "" &&
+		strings.TrimSpace(setting.WeChatPayPrivateKey) != "" &&
+		strings.TrimSpace(setting.WeChatPayApiV3Key) != ""
+}
+
+func isWechatWebhookConfigured() bool {
+	return isWechatTopUpEnabled()
+}
+
+func isWechatWebhookEnabled() bool {
+	return isWechatTopUpEnabled()
+}
+
 func isEpayTopUpEnabled() bool {
 	if !isPaymentComplianceConfirmed() {
 		return false

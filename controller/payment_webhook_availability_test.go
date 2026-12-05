@@ -506,3 +506,71 @@ func TestUpdateOptionValidatesEpaySignSettings(t *testing.T) {
 	assert.Equal(t, platformPublicKey, returned[publicKeyKey])
 	assert.NotContains(t, returned, privateKeyKey)
 }
+
+func TestAlipayWebhookEnabledRequiresFullCredentialSet(t *testing.T) {
+	confirmPaymentComplianceForTest(t)
+	originalAppId := setting.AlipayAppId
+	originalPrivateKey := setting.AlipayPrivateKey
+	originalPublicKey := setting.AlipayPublicKey
+	t.Cleanup(func() {
+		setting.AlipayAppId = originalAppId
+		setting.AlipayPrivateKey = originalPrivateKey
+		setting.AlipayPublicKey = originalPublicKey
+	})
+
+	// Presence of all three credentials enables the gateway; clear any of
+	// them to disable.
+	setting.AlipayAppId = "2021000000000000"
+	setting.AlipayPrivateKey = "private"
+	setting.AlipayPublicKey = ""
+	require.False(t, isAlipayWebhookEnabled())
+
+	setting.AlipayPublicKey = "public"
+	setting.AlipayPrivateKey = ""
+	require.False(t, isAlipayWebhookEnabled())
+
+	setting.AlipayPrivateKey = "private"
+	setting.AlipayAppId = ""
+	require.False(t, isAlipayWebhookEnabled())
+
+	setting.AlipayAppId = "2021000000000000"
+	require.True(t, isAlipayWebhookEnabled())
+	require.True(t, isAlipayTopUpEnabled())
+}
+
+func TestWechatWebhookEnabledRequiresFullCredentialSet(t *testing.T) {
+	confirmPaymentComplianceForTest(t)
+	originalAppId := setting.WeChatPayAppId
+	originalMerchantId := setting.WeChatPayMerchantId
+	originalSerialNo := setting.WeChatPaySerialNo
+	originalPrivateKey := setting.WeChatPayPrivateKey
+	originalApiV3Key := setting.WeChatPayApiV3Key
+	t.Cleanup(func() {
+		setting.WeChatPayAppId = originalAppId
+		setting.WeChatPayMerchantId = originalMerchantId
+		setting.WeChatPaySerialNo = originalSerialNo
+		setting.WeChatPayPrivateKey = originalPrivateKey
+		setting.WeChatPayApiV3Key = originalApiV3Key
+	})
+
+	// Presence of all five credentials enables the gateway; clear any of
+	// them to disable.
+	setting.WeChatPayAppId = "wx1234567890abcdef"
+	setting.WeChatPayMerchantId = "1900000000"
+	setting.WeChatPaySerialNo = "serial"
+	setting.WeChatPayPrivateKey = "private"
+	setting.WeChatPayApiV3Key = ""
+	require.False(t, isWechatWebhookEnabled())
+
+	setting.WeChatPayApiV3Key = "apiv3key"
+	setting.WeChatPaySerialNo = ""
+	require.False(t, isWechatWebhookEnabled())
+
+	setting.WeChatPaySerialNo = "serial"
+	setting.WeChatPayMerchantId = ""
+	require.False(t, isWechatWebhookEnabled())
+
+	setting.WeChatPayMerchantId = "1900000000"
+	require.True(t, isWechatWebhookEnabled())
+	require.True(t, isWechatTopUpEnabled())
+}

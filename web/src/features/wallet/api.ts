@@ -39,6 +39,8 @@ import type {
   WaffoPaymentResponse,
   WaffoPancakePaymentRequest,
   WaffoPancakePaymentResponse,
+  AlipayDirectPaymentResponse,
+  WechatDirectPaymentResponse,
 } from './types'
 
 // ============================================================================
@@ -176,6 +178,31 @@ export async function requestWaffoPancakePayment(
   request: WaffoPancakePaymentRequest
 ): Promise<WaffoPancakePaymentResponse> {
   const res = await api.post('/api/user/waffo-pancake/pay', request, {
+    skipBusinessError: true,
+  } as Record<string, unknown>)
+  return res.data
+}
+
+/**
+ * Request Alipay direct (page pay) payment — returns a signed redirect URL
+ */
+export async function requestAlipayDirectPayment(
+  request: AmountRequest
+): Promise<AlipayDirectPaymentResponse> {
+  const res = await api.post('/api/user/alipay/pay', request, {
+    skipBusinessError: true,
+  } as Record<string, unknown>)
+  return res.data
+}
+
+/**
+ * Request WeChat Pay direct (Native scan-code) payment — returns a code_url
+ * to render as a QR code
+ */
+export async function requestWechatDirectPayment(
+  request: AmountRequest
+): Promise<WechatDirectPaymentResponse> {
+  const res = await api.post('/api/user/wechat/pay', request, {
     skipBusinessError: true,
   } as Record<string, unknown>)
   return res.data

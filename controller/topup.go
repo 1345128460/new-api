@@ -98,12 +98,56 @@ func GetTopUpInfo(c *gin.Context) {
 		}
 	}
 
+	// 支付宝/微信直连网关。type 使用 *_direct 后缀与易支付的同名渠道
+	// （type=alipay/wxpay）区分，避免两者同时启用时前端分派歧义。
+	enableAlipay := isAlipayTopUpEnabled()
+	if enableAlipay {
+		hasAlipayDirect := false
+		for _, method := range payMethods {
+			if method["type"] == model.PaymentProviderAlipay {
+				hasAlipayDirect = true
+				break
+			}
+		}
+
+		if !hasAlipayDirect {
+			payMethods = append(payMethods, map[string]string{
+				"name":      "Alipay",
+				"type":      model.PaymentProviderAlipay,
+				"color":     "#1677FF",
+				"min_topup": strconv.Itoa(operation_setting.MinTopUp),
+			})
+		}
+	}
+
+	enableWechat := isWechatTopUpEnabled()
+	if enableWechat {
+		hasWechatDirect := false
+		for _, method := range payMethods {
+			if method["type"] == model.PaymentProviderWechat {
+				hasWechatDirect = true
+				break
+			}
+		}
+
+		if !hasWechatDirect {
+			payMethods = append(payMethods, map[string]string{
+				"name":      "WeChat Pay",
+				"type":      model.PaymentProviderWechat,
+				"color":     "#07C160",
+				"min_topup": strconv.Itoa(operation_setting.MinTopUp),
+			})
+		}
+	}
+
 	data := gin.H{
 		"enable_online_topup":              isEpayTopUpEnabled(),
 		"enable_stripe_topup":              isStripeTopUpEnabled(),
 		"enable_creem_topup":               isCreemTopUpEnabled(),
 		"enable_waffo_topup":               enableWaffo,
 		"enable_waffo_pancake_topup":       enableWaffoPancake,
+		"enable_alipay_topup":              enableAlipay,
+		"enable_wechat_topup":              enableWechat,
 		"enable_redemption":                complianceConfirmed,
 		"payment_compliance_confirmed":     complianceConfirmed,
 		"payment_compliance_terms_version": operation_setting.CurrentComplianceTermsVersion,

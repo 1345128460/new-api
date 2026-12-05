@@ -59,6 +59,16 @@ export type WaffoPancakePaymentResponse = ApiResponse<
     }
   | string
 >
+export type AlipayDirectPaymentResponse = ApiResponse<
+  Record<string, unknown>
+> & {
+  /** Signed Alipay page-pay redirect URL */
+  url?: string
+}
+export type WechatDirectPaymentResponse = ApiResponse<{
+  code_url?: string
+  order_id?: string
+}>
 
 /**
  * Creem product configuration

@@ -111,10 +111,29 @@ export function isWaffoPancakePayment(paymentType: string): boolean {
   return paymentType === PAYMENT_TYPES.WAFFO_PANCAKE
 }
 
+/**
+ * Alipay direct gateway (alipay.trade.page.pay) — distinct from the epay
+ * `alipay` channel type to avoid dispatch ambiguity when both are enabled.
+ */
+export function isAlipayDirectPayment(paymentType: string): boolean {
+  return paymentType === PAYMENT_TYPES.ALIPAY_DIRECT
+}
+
+/**
+ * WeChat Pay direct gateway (APIv3 Native scan-code) — distinct from the
+ * epay `wxpay` channel type.
+ */
+export function isWechatDirectPayment(paymentType: string): boolean {
+  return paymentType === PAYMENT_TYPES.WECHAT_DIRECT
+}
+
 export interface PaymentProcessors {
   regular: (topupAmount: number, paymentType: string) => Promise<boolean>
   waffo: (topupAmount: number, payMethodIndex: number) => Promise<boolean>
   waffoPancake: (topupAmount: number) => Promise<boolean>
+  alipayDirect: (topupAmount: number) => Promise<boolean>
+  /** Implementation owns the QR-code dialog for the returned code_url */
+  wechatDirect: (topupAmount: number) => Promise<boolean>
 }
 
 export async function dispatchSelectedPayment(
@@ -132,6 +151,14 @@ export async function dispatchSelectedPayment(
 
   if (isWaffoPancakePayment(paymentMethod.type)) {
     return processors.waffoPancake(topupAmount)
+  }
+
+  if (isAlipayDirectPayment(paymentMethod.type)) {
+    return processors.alipayDirect(topupAmount)
+  }
+
+  if (isWechatDirectPayment(paymentMethod.type)) {
+    return processors.wechatDirect(topupAmount)
   }
 
   return processors.regular(topupAmount, paymentMethod.type)
