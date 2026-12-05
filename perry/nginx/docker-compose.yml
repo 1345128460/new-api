@@ -1,0 +1,31 @@
+# Nginx reverse proxy for new-api (standalone compose, separate from the app stack)
+#
+# Prerequisites:
+#   1. The app stack (new-api) must be running first; its compose network is
+#      joined here as an external network. Verify the actual network name on
+#      the server with: docker network ls
+#      Default assumption: "new-api_new-api-network" (project dir "new-api").
+#   2. TLS certificates must be placed in ./certs/ (see conf.d/new-api.conf).
+#
+# Start:  docker compose up -d
+# Reload: docker compose exec nginx nginx -s reload
+
+services:
+  nginx:
+    image: nginx:stable
+    container_name: nginx
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./conf.d:/etc/nginx/conf.d:ro
+      - ./certs:/etc/nginx/certs:ro
+    networks:
+      - new-api-network
+
+networks:
+  new-api-network:
+    external: true
+    # Change "name" if the app stack's network has a different name
+    name: new-api_new-api-network
