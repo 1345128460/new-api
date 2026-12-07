@@ -48,10 +48,12 @@ import { isValidTaskPublicAddress } from './task-public-address'
 
 const _systemInfoSchema = z.object({
   SystemName: z.string().min(1),
+  SystemSubtitle: z.string().optional(),
   ServerAddress: z.string().optional(),
   TaskPublicAddress: z.string().refine(isValidTaskPublicAddress),
   Logo: z.string().url().optional().or(z.literal('')),
   Footer: z.string().optional(),
+  FooterContactHtml: z.string().optional(),
   About: z.string().optional(),
   HomePageContent: z.string().optional(),
   general_setting: z.object({
@@ -80,10 +82,12 @@ export function SystemInfoSection({ defaultValues }: SystemInfoSectionProps) {
 
   const normalizedDefaults: SystemInfoFormValues = {
     SystemName: normalizeValue(defaultValues.SystemName),
+    SystemSubtitle: normalizeValue(defaultValues.SystemSubtitle),
     ServerAddress: normalizeValue(defaultValues.ServerAddress),
     TaskPublicAddress: normalizeValue(defaultValues.TaskPublicAddress),
     Logo: normalizeValue(defaultValues.Logo),
     Footer: normalizeValue(defaultValues.Footer),
+    FooterContactHtml: normalizeValue(defaultValues.FooterContactHtml),
     About: normalizeValue(defaultValues.About),
     HomePageContent: normalizeValue(defaultValues.HomePageContent),
     general_setting: {
@@ -99,6 +103,7 @@ export function SystemInfoSection({ defaultValues }: SystemInfoSectionProps) {
     SystemName: z.string().min(1, {
       error: () => t('System name is required'),
     }),
+    SystemSubtitle: z.string().optional(),
     ServerAddress: z.string().optional(),
     TaskPublicAddress: z.string().refine(isValidTaskPublicAddress, {
       error: () =>
@@ -108,6 +113,7 @@ export function SystemInfoSection({ defaultValues }: SystemInfoSectionProps) {
     }),
     Logo: z.string().url().optional().or(z.literal('')),
     Footer: z.string().optional(),
+    FooterContactHtml: z.string().optional(),
     About: z.string().optional(),
     HomePageContent: z.string().optional(),
     general_setting: z.object({
@@ -167,6 +173,28 @@ export function SystemInfoSection({ defaultValues }: SystemInfoSectionProps) {
                     </FormControl>
                     <FormDescription>
                       {t('The name displayed across the application')}
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name='SystemSubtitle'
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('System Subtitle')}</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder={t('NEBULA TOPOLOGY')}
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      {t(
+                        'Small text shown under the system name in the public header; leave empty to hide'
+                      )}
                     </FormDescription>
                     <FormMessage />
                   </FormItem>
@@ -271,6 +299,31 @@ export function SystemInfoSection({ defaultValues }: SystemInfoSectionProps) {
                     </FormControl>
                     <FormDescription>
                       {t('Footer text displayed at the bottom of pages')}
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name='FooterContactHtml'
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('Footer Contact HTML')}</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder={t(
+                          '<img src="/qrcode.png" alt="WeChat" width="96"> contact@example.com'
+                        )}
+                        rows={4}
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      {t(
+                        'Custom HTML shown in the footer contact block (QR codes, contact email, company address). Leave empty to hide the block.'
+                      )}
                     </FormDescription>
                     <FormMessage />
                   </FormItem>

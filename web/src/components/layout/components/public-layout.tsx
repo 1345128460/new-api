@@ -51,7 +51,9 @@ export function PublicLayout(props: PublicLayoutProps) {
           {props.children}
         </main>
       ) : (
-        props.children
+        // Reserve the fixed header height so full-bleed pages (default home,
+        // custom home content) start below the header instead of under it.
+        <div className='pt-16'>{props.children}</div>
       )}
     </div>
   )

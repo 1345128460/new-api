@@ -37,8 +37,10 @@ const SITE_SECTIONS = [
       <SystemInfoSection
         defaultValues={{
           SystemName: settings.SystemName,
+          SystemSubtitle: settings.SystemSubtitle,
           Logo: settings.Logo,
           Footer: settings.Footer,
+          FooterContactHtml: settings.FooterContactHtml,
           About: settings.About,
           HomePageContent: settings.HomePageContent,
           ServerAddress: settings.ServerAddress,

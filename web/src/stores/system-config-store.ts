@@ -40,8 +40,10 @@ export interface CurrencyConfig {
 
 export interface SystemConfig {
   systemName: string
+  systemSubtitle: string
   logo: string
   footerHtml?: string
+  footerContactHtml?: string
   demoSiteEnabled?: boolean
   displayTokenStatEnabled?: boolean
   currency: CurrencyConfig
@@ -74,6 +76,7 @@ export const useSystemConfigStore = create<SystemConfigState>()(
     (set) => ({
       config: {
         systemName: DEFAULT_SYSTEM_NAME,
+        systemSubtitle: '',
         logo: DEFAULT_LOGO,
         currency: { ...DEFAULT_CURRENCY_CONFIG },
       },

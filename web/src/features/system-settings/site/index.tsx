@@ -27,8 +27,10 @@ import {
 const defaultSiteSettings: SiteSettings = {
   Notice: '',
   SystemName: 'New API',
+  SystemSubtitle: '',
   Logo: '',
   Footer: '',
+  FooterContactHtml: '',
   About: '',
   HomePageContent: '',
   ServerAddress: '',

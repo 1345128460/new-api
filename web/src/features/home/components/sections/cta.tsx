@@ -3,8 +3,8 @@ Copyright (C) 2023-2026 QuantumNous
 
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU Affero General Public License as
-published by the Free Software Foundation, either version 3 of the
-License, or (at your option) any later version.
+published by the Free Software Foundation, either version 3 of
+the License, or (at your option) any later version.
 
 This program is distributed in the hope that it will be useful,
 but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -17,17 +17,19 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { Link } from '@tanstack/react-router'
-import { ArrowRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { AnimateInView } from '@/components/animate-in-view'
 import { Button } from '@/components/ui/button'
+
+import { NebulaCanvas } from '../nebula-canvas'
 
 interface CTAProps {
   className?: string
   isAuthenticated?: boolean
 }
 
+/** Dark gradient CTA band with a nebula backdrop, like the design. */
 export function CTA(props: CTAProps) {
   const { t } = useTranslation()
 
@@ -36,48 +38,31 @@ export function CTA(props: CTAProps) {
   }
 
   return (
-    <section className='relative z-10 overflow-hidden px-6 py-24 md:py-32'>
-      {/* Gradient mesh background */}
-      <div
-        aria-hidden
-        className='absolute inset-0 -z-10 opacity-20 dark:opacity-[0.08]'
-        style={{
-          background: [
-            'radial-gradient(ellipse 50% 50% at 30% 50%, oklch(0.7 0.15 250 / 70%) 0%, transparent 70%)',
-            'radial-gradient(ellipse 40% 40% at 70% 40%, oklch(0.65 0.12 200 / 50%) 0%, transparent 70%)',
-          ].join(', '),
-        }}
-      />
-
+    <section className='relative z-10 px-4 pt-24 pb-28 md:px-6'>
       <AnimateInView
-        className='mx-auto max-w-2xl text-center'
+        className='relative mx-auto flex max-w-7xl flex-col items-start justify-between gap-8 overflow-hidden rounded-3xl bg-gradient-to-r from-[#06201e] via-[#0b3b38] to-[#0f766e] px-10 py-14 text-white md:flex-row md:items-center md:px-16 md:py-16'
         animation='scale-in'
       >
-        <h2 className='text-2xl leading-tight font-bold tracking-tight md:text-4xl'>
-          {t('Ready to simplify')}
-          <br />
-          <span className='bg-gradient-to-r from-blue-400 via-violet-400 to-purple-500 bg-clip-text text-transparent'>
-            {t('your AI integration?')}
-          </span>
-        </h2>
-        <p className='text-muted-foreground/80 mx-auto mt-5 max-w-md text-sm leading-relaxed md:text-base'>
-          {t(
-            'Deploy your own gateway and start routing requests through your configured upstream services.'
-          )}
-        </p>
-        <div className='mt-8 flex items-center justify-center gap-3'>
-          <Button className='group rounded-lg' render={<Link to='/sign-up' />}>
-            {t('Get Started')}
-            <ArrowRight className='ml-1 size-3.5 transition-transform duration-200 group-hover:translate-x-0.5' />
-          </Button>
-          <Button
-            variant='outline'
-            className='border-border/50 hover:border-border hover:bg-muted/50 rounded-lg'
-            render={<Link to='/pricing' />}
-          >
-            {t('View Pricing')}
-          </Button>
+        {/* Design-exact #neb2: fixed 640px wide, full height */}
+        <NebulaCanvas
+          variant='band'
+          animated={false}
+          className='pointer-events-none absolute top-0 right-0 h-full w-[640px] opacity-90'
+        />
+        <div className='relative'>
+          <h2 className='text-[26px] font-extrabold tracking-tight md:text-[34px]'>
+            {t('Start Building Your AI App Today')}
+          </h2>
+          <p className='mt-2.5 text-base text-white/85'>
+            {t('Free trial credits on sign-up — flagship models included')}
+          </p>
         </div>
+        <Button
+          className='relative h-12 rounded-xl bg-white px-8 text-base font-bold text-[#0d3b38] hover:bg-teal-50'
+          render={<Link to='/sign-up' />}
+        >
+          {t('Sign Up Free')}
+        </Button>
       </AnimateInView>
     </section>
   )

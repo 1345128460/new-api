@@ -1,0 +1,215 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8"><title>星云拓扑</title>
+<link rel="stylesheet" href="common.css">
+<style>
+.notice{height:40px;display:flex;align-items:center;justify-content:center;gap:10px;background:#f2f6f5;border-bottom:1px solid #e3ecea;color:#2c3e3d;font-size:13.5px}
+.notice b{color:#fff;background:#0f766e;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600}
+.notice u{text-underline-offset:3px}
+.top{background:#f8fafa;position:relative;overflow:hidden}
+.top .nav{background:transparent;border-bottom:1px solid #eef1f1}
+.hero{position:relative;height:640px;max-width:1440px;margin:0 auto}
+#neb{position:absolute;right:-40px;top:-30px;width:900px;height:700px;-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 40%,transparent 100%);opacity:.4;filter:saturate(.7)}
+.glow1{display:none;position:absolute;left:-160px;top:-120px;width:640px;height:520px;border-radius:50%;background:#d3ebe6;filter:blur(100px);opacity:.8}
+.copy{position:absolute;left:96px;top:118px;z-index:2;max-width:720px}
+.kick{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 14px;border-radius:99px;background:rgba(255,255,255,.75);border:1px solid rgba(15,118,110,.16);font-size:13px;color:#0f5f58;backdrop-filter:blur(6px)}
+.kick i{width:7px;height:7px;border-radius:50%;background:#0f766e;box-shadow:0 0 0 4px rgba(15,118,110,.16)}
+h1{font-size:62px;line-height:1.15;font-weight:800;margin:26px 0 22px;letter-spacing:-.5px;color:#0c1a1a}
+h1 em{font-style:normal;background:linear-gradient(90deg,#0b4a45,#0f766e 45%,#0e7490);-webkit-background-clip:text;color:transparent}
+.sub{font-size:19px;color:#3b4a4a;line-height:1.7}
+.cta{display:flex;gap:14px;margin-top:38px}
+.go{height:56px;padding:0 30px;border-radius:12px;display:inline-flex;align-items:center;gap:12px;font-size:18px;font-weight:700;color:#fff;background:linear-gradient(110deg,#0a1f1e 0%,#0d3b38 55%,#0f766e 100%);box-shadow:0 14px 30px -12px rgba(13,59,56,.6)}
+.ghost{height:56px;padding:0 26px;border-radius:12px;display:inline-flex;align-items:center;font-size:16px;font-weight:600;background:rgba(255,255,255,.8);border:1px solid rgba(15,118,110,.18);color:#0d3b38}
+.trio{margin-top:34px;display:flex;gap:10px;align-items:center;font-size:13px;color:#5f6e6d}
+.trio span{height:30px;padding:0 12px;border-radius:8px;background:rgba(255,255,255,.7);border:1px solid rgba(15,118,110,.12);display:flex;align-items:center;gap:7px;color:#1f2d2c;font-weight:600}
+.trio span i{width:8px;height:8px;border-radius:2px}
+.dots{position:absolute;left:50%;bottom:78px;transform:translateX(-50%);display:flex;gap:10px;z-index:2}
+.dots i{width:38px;height:3px;border-radius:2px;background:rgba(15,94,88,.15)}
+.dots i.on{background:#0f766e}
+.stats{max-width:1328px;margin:-46px auto 0;box-shadow:0 18px 40px -30px rgba(15,23,42,.18)!important;position:relative;z-index:3;display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 44px -26px rgba(13,59,56,.25)}
+.stats div{padding:28px 32px;border-right:1px solid var(--line)}
+.stats div:last-child{border:0}
+.stats b{font-size:32px;font-weight:800;display:block;color:#0c1a1a}
+.stats span{color:var(--mut);font-size:14px}
+.sec{max-width:1328px;margin:0 auto;padding:96px 0 0}
+.sec-h{text-align:center;margin-bottom:44px}
+.sec-h h2{font-size:34px;font-weight:800;margin-bottom:12px}
+.sec-h p{color:var(--mut);font-size:16px}
+.stars3{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.sm{border-radius:20px;overflow:hidden;background:#fff;border:1px solid var(--line);box-shadow:0 20px 40px -30px rgba(13,59,56,.35)}
+.sm-top{height:150px;position:relative;padding:26px 28px;color:#fff;overflow:hidden}
+.sm-top:after{content:"";position:absolute;right:-40px;top:-60px;width:240px;height:240px;border-radius:50%;background:rgba(255,255,255,.14);filter:blur(30px)}
+.g1{background:radial-gradient(circle at 80% 10%,#5eead4 0,transparent 45%),linear-gradient(135deg,#0a2f2c,#0f766e)}
+.g2{background:radial-gradient(circle at 80% 10%,#67e8f9 0,transparent 45%),linear-gradient(135deg,#0b2538,#0e7490)}
+.g3{background:radial-gradient(circle at 80% 10%,#fcd34d 0,transparent 45%),linear-gradient(135deg,#3a1f08,#b45309)}
+.sm-top small{font-size:12px;opacity:.8;letter-spacing:.5px}
+.sm-top h3{font-size:28px;font-weight:800;margin-top:8px;letter-spacing:-.3px}
+.sm-top .badge{position:absolute;right:24px;top:24px;font-size:12px;background:rgba(255,255,255,.2);padding:4px 10px;border-radius:99px;z-index:1}
+.sm-b{padding:24px 28px 26px}
+.sm-b p{color:#475569;line-height:1.75;height:52px}
+.sm-b .tags{display:flex;gap:6px;margin:16px 0 20px}
+.sm-f{display:flex;align-items:center;border-top:1px dashed var(--line);padding-top:18px}
+.sm-f div{font-size:13px;color:var(--mut)}
+.sm-f b{font-size:20px;color:#0c1a1a}
+.sm-f a{margin-left:auto}
+.mx{display:grid;gap:20px}
+.mx-top{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.mx-bot{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.pc{position:relative;overflow:hidden;border-radius:18px;display:flex;flex-direction:column}
+.pc.lt{padding:48px 52px 44px;min-height:320px;background:linear-gradient(135deg,#eaf5f3,#e5f0f2);border:1px solid #d5e9e5}
+.pc.dk{padding:36px 36px 34px;min-height:280px;background:linear-gradient(160deg,#10292a,#0b1817);color:#eaf4f2}
+.pc h3{position:relative;font-size:30px;font-weight:700;margin-bottom:16px;letter-spacing:.02em}
+.pc.dk h3{font-size:23px;margin-bottom:14px}
+.pc p{position:relative;max-width:540px;color:#4a5d5c;font-size:16px;line-height:1.85;letter-spacing:.03em}
+.pc.dk p{color:#a8bcba;font-size:14px;max-width:none}
+.pc .btn{position:relative;margin-top:auto;align-self:flex-start}
+.pc.dk .btn{height:36px;font-size:13px;padding:0 16px}
+.pc .deco{position:absolute;right:-6px;bottom:-8px}
+.pc.dk .deco{opacity:.9}
+.dev{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
+.dev h2{font-size:34px;font-weight:800;margin-bottom:14px}
+.dev>div>p{color:var(--mut);font-size:16px;line-height:1.8;margin-bottom:28px}
+.step{display:flex;gap:16px;margin-bottom:22px}
+.step em{font-style:normal;width:32px;height:32px;border-radius:50%;background:#e3f3f0;color:#0f5f58;display:grid;place-items:center;font-weight:700;flex:none}
+.step b{display:block;font-size:16px;margin-bottom:4px}
+.step span{color:var(--mut);font-size:14px}
+.code{background:#0b1716;border-radius:18px;box-shadow:0 30px 60px -24px rgba(10,40,38,.55);overflow:hidden}
+.code-top{height:44px;display:flex;align-items:center;gap:8px;padding:0 18px;border-bottom:1px solid rgba(255,255,255,.07)}
+.dot{width:11px;height:11px;border-radius:50%}
+.tabs{margin-left:18px;display:flex;gap:4px}
+.tabs span{font-size:12px;color:#7f9896;padding:5px 10px;border-radius:6px}
+.tabs span.on{background:rgba(255,255,255,.08);color:#fff}
+pre{font-family:"SF Mono",Menlo,monospace;font-size:13.5px;line-height:1.85;color:#cfe0de;padding:22px 26px 24px}
+.k{color:#5eead4}.s{color:#fcd34d}.f{color:#7dd3fc}.c{color:#56706d}.n{color:#fb923c}
+.out{margin:0 18px 18px;background:rgba(20,184,166,.1);border:1px solid rgba(94,234,212,.28);border-radius:10px;padding:14px 16px;color:#e6f4f2;font-size:13.5px;line-height:1.7}
+.out small{display:block;color:#7f9896;font-size:12px;margin-bottom:4px}
+.feat{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.feat .card{padding:30px}
+.ico{width:46px;height:46px;border-radius:12px;background:#e3f3f0;display:grid;place-items:center;margin-bottom:20px}
+.feat h3{font-size:18px;margin-bottom:10px}
+.feat p{color:var(--mut);line-height:1.75}
+.band{max-width:1328px;margin:96px auto 0;border-radius:24px;padding:60px 64px;display:flex;align-items:center;color:#fff;overflow:hidden;position:relative;background:linear-gradient(120deg,#06201e,#0b3b38 45%,#0f766e)}
+#neb2{position:absolute;right:0;top:0;width:640px;height:100%;opacity:.9}
+.band>div{position:relative}
+.band h2{font-size:34px;font-weight:800;margin-bottom:10px}
+.band p{opacity:.85;font-size:16px}
+.band .btn{margin-left:auto;background:#fff;color:#0d3b38;border:0;font-weight:700;position:relative}
+footer{margin-top:110px;background:#fff;border-top:1px solid #e8eded;padding:76px 56px 36px;font-family:"Noto Sans SC","Manrope",sans-serif}
+.ft{max-width:1328px;margin:0 auto;display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr 2fr;gap:40px}
+.ft .logo{color:#0c1a1a}
+.ft .wm b{font-size:28px}.ft .wm small{font-size:10px}.ft .mark{width:42px;height:42px;border-radius:11px}.ft .mark svg{width:24px;height:24px}
+.slogan{margin-top:26px;font-size:17px;letter-spacing:.55em;color:#3d4c4b}
+.social{display:flex;gap:12px;margin-top:28px}
+.social i{width:38px;height:38px;border-radius:10px;background:#f1f5f4;display:grid;place-items:center}
+.ft h5{font-size:14px;font-weight:500;color:#8a9a99;margin-bottom:24px}
+.ft a{display:block;font-size:15px;color:#1c2b2a;margin-bottom:18px}
+.qr{display:flex;gap:28px}
+.qr div{text-align:center;font-size:14px;color:#8a9a99}
+.qr canvas{display:block;width:112px;height:112px;margin-top:14px;border:1px solid #e3eaea;border-radius:10px;padding:8px;background:#fff}
+.contact{margin-top:34px;font-size:15px;color:#1c2b2a;line-height:2}
+.contact h5{margin-bottom:8px}
+.contact a{display:inline;color:#0f766e;margin:0}
+.cp{max-width:1328px;margin:56px auto 0;border-top:1px solid #edf1f1;padding-top:24px;font-size:13px;color:#8a9a99;display:flex}
+.cp span{margin-left:auto}
+</style></head><body>
+<div class="notice"><b>新品</b>DeepSeek-V4-Flash 正式上线星云拓扑，新用户首月调用 5 折，<u>了解详情</u> →</div>
+<div class="top"><div class="glow1"></div>
+<div class="nav"><div class="logo"><div class="mark"><svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M3 13 8 4l7 6-6 5z" stroke="#fff" stroke-width="1.3" opacity=".75"/><circle cx="3" cy="13" r="2" fill="#fff"/><circle cx="8" cy="4" r="2" fill="#fff"/><circle cx="15" cy="10" r="2" fill="#fff"/><circle cx="9" cy="15" r="1.4" fill="#fff"/></svg></div><span class="wm"><b>星云拓扑</b><small>NEBULA TOPOLOGY</small></span></div>
+<div class="menu"><a class="on">首页</a><a>产品</a><a href="models.html">模型广场</a><a>价格</a><a>文档</a><a>客户案例</a><a>关于我们</a></div>
+<div class="right"><a class="btn" style="border:0;background:transparent" href="console.html">登录</a><a class="btn pri">免费注册</a></div></div>
+<div class="hero"><canvas id="neb"></canvas>
+<div class="copy"><div class="kick"><i></i>主打模型 · 高速推理</div>
+<h1>星云拓扑上线<br><em>DeepSeek-V4-Flash</em></h1>
+<p class="sub">更快的首字响应，更低的调用成本<br>为实时对话与高频 Agent 调用而生</p>
+<div class="cta"><a class="go">立即试用 <svg width="20" height="20" fill="none" stroke="#fff" stroke-width="2.4"><path d="M4 10h12M11 5l5 5-5 5"/></svg></a><a class="ghost">查看 API 文档</a></div>
+<div class="trio">同时在线：<span><i style="background:#0f766e"></i>DeepSeek-V4-Flash</span><span><i style="background:#0e7490"></i>GLM-5.3</span><span><i style="background:#d97706"></i>MiniMax-H3</span></div>
+</div>
+<div class="dots"><i class="on"></i><i></i><i></i></div></div></div>
+
+<div class="stats"><div><b>60+</b><span>主流大模型</span></div><div><b>&lt; 200ms</b><span>平均首字延迟</span></div><div><b>99.95%</b><span>服务可用性</span></div><div><b>OpenAI</b><span>接口完全兼容</span></div></div>
+
+<div class="sec"><div class="sec-h"><h2>一个平台，覆盖 AI 应用落地的每一步</h2><p>从调用第一个模型，到为核心业务部署专属服务，按你所处的阶段来选</p></div>
+<div class="mx"><div class="mx-top">
+<div class="pc lt"><svg class="deco" width="260" height="190" viewBox="0 0 260 190" fill="#eaf5f3" stroke="rgba(255,255,255,.95)" stroke-width="2.2"><line x1="40" y1="150" x2="95" y2="95"/><line x1="95" y1="95" x2="165" y2="125"/><line x1="165" y1="125" x2="215" y2="55"/><line x1="95" y1="95" x2="130" y2="40"/><line x1="130" y1="40" x2="215" y2="55"/><line x1="165" y1="125" x2="250" y2="150"/><line x1="215" y1="55" x2="250" y2="150"/><circle cx="40" cy="150" r="6"/><circle cx="95" cy="95" r="8"/><circle cx="165" cy="125" r="6"/><circle cx="215" cy="55" r="9"/><circle cx="250" cy="150" r="7"/><circle cx="130" cy="40" r="5"/></svg><h3>大模型推理 API</h3><p>自研推理引擎，对话、生图、语音、向量等多类模型统一一个接口。按实际用量计费，接入当天就能上线。</p><a class="btn pri lg">立即体验</a></div>
+<div class="pc lt"><svg class="deco" width="260" height="190" viewBox="0 0 260 190" fill="#eaf5f3" stroke="rgba(255,255,255,.95)" stroke-width="2.2"><line x1="30" y1="120" x2="90" y2="150"/><line x1="90" y1="150" x2="120" y2="80"/><line x1="120" y1="80" x2="190" y2="110"/><line x1="190" y1="110" x2="235" y2="45"/><line x1="190" y1="110" x2="250" y2="170"/><line x1="30" y1="120" x2="120" y2="80"/><line x1="90" y1="150" x2="190" y2="110"/><circle cx="30" cy="120" r="5"/><circle cx="90" cy="150" r="8"/><circle cx="120" cy="80" r="6"/><circle cx="190" cy="110" r="9"/><circle cx="235" cy="45" r="6"/><circle cx="250" cy="170" r="5"/></svg><h3>Token 智能调度</h3><p>聚合多家模型服务商，按价格和稳定性自动选择线路，统一管理用量、账单和团队权限。</p><a class="btn pri lg">立即体验</a></div>
+</div><div class="mx-bot">
+<div class="pc dk"><svg class="deco" width="260" height="190" viewBox="0 0 260 190" fill="#0f2524" stroke="rgba(45,212,191,.55)" stroke-width="2.2"><line x1="60" y1="160" x2="110" y2="110"/><line x1="110" y1="110" x2="170" y2="140"/><line x1="110" y1="110" x2="200" y2="70"/><line x1="170" y1="140" x2="250" y2="120"/><line x1="200" y1="70" x2="250" y2="120"/><circle cx="60" cy="160" r="5"/><circle cx="110" cy="110" r="7"/><circle cx="170" cy="140" r="5"/><circle cx="200" cy="70" r="8"/><circle cx="250" cy="120" r="6"/></svg><h3>专属算力实例</h3><p>为核心业务预留独占算力，并发与延迟有保障，成本提前可算。</p><a class="btn pri">查看详情</a></div>
+<div class="pc dk"><svg class="deco" width="260" height="190" viewBox="0 0 260 190" fill="#0f2524" stroke="rgba(45,212,191,.55)" stroke-width="2.2"><line x1="70" y1="130" x2="120" y2="170"/><line x1="70" y1="130" x2="150" y2="95"/><line x1="150" y1="95" x2="210" y2="140"/><line x1="150" y1="95" x2="230" y2="60"/><line x1="210" y1="140" x2="255" y2="175"/><line x1="120" y1="170" x2="210" y2="140"/><circle cx="70" cy="130" r="6"/><circle cx="120" cy="170" r="5"/><circle cx="150" cy="95" r="8"/><circle cx="210" cy="140" r="6"/><circle cx="230" cy="60" r="5"/><circle cx="255" cy="175" r="6"/></svg><h3>推理加速服务</h3><p>自研模型或开源模型都能接入，首字更快，吞吐更高。</p><a class="btn pri">联系我们</a></div>
+<div class="pc dk"><svg class="deco" width="260" height="190" viewBox="0 0 260 190" fill="#0f2524" stroke="rgba(45,212,191,.55)" stroke-width="2.2"><line x1="50" y1="170" x2="100" y2="120"/><line x1="100" y1="120" x2="160" y2="160"/><line x1="100" y1="120" x2="180" y2="85"/><line x1="180" y1="85" x2="245" y2="110"/><line x1="180" y1="85" x2="225" y2="30"/><line x1="160" y1="160" x2="245" y2="110"/><circle cx="50" cy="170" r="5"/><circle cx="100" cy="120" r="6"/><circle cx="160" cy="160" r="5"/><circle cx="180" cy="85" r="8"/><circle cx="245" cy="110" r="6"/><circle cx="225" cy="30" r="5"/></svg><h3>私有化部署</h3><p>模型部署在企业自己的机房或云上，数据不出内网，从部署到运维一站式交付。</p><a class="btn pri">查看详情</a></div>
+</div></div></div>
+
+<div class="sec"><div class="dev"><div><h2>改一行代码，就能接入</h2><p>完全兼容 OpenAI 接口，现有项目把地址换成星云拓扑，模型名换一下，马上能用。</p>
+<div class="step"><em>1</em><div><b>注册并创建密钥</b><span>新用户赠送体验额度，无需绑卡</span></div></div>
+<div class="step"><em>2</em><div><b>替换 base_url</b><span>OpenAI、LangChain、Dify 等工具都能直接用</span></div></div>
+<div class="step"><em>3</em><div><b>选模型 开始调用</b><span>按实际 Token 用量计费，没有月费</span></div></div></div>
+<div class="code"><div class="code-top"><i class="dot" style="background:#ff5f57"></i><i class="dot" style="background:#febc2e"></i><i class="dot" style="background:#28c840"></i><div class="tabs"><span class="on">Python</span><span>Node.js</span><span>cURL</span></div></div>
+<pre><span class="k">from</span> openai <span class="k">import</span> OpenAI
+
+client = <span class="f">OpenAI</span>(
+    api_key=<span class="s">"sk-••••••••••••••••"</span>,
+    base_url=<span class="s">"https://api.xingyuntuopu.com/v1"</span>  <span class="c"># 只改这一行</span>
+)
+
+resp = client.chat.completions.<span class="f">create</span>(
+    model=<span class="s">"deepseek-ai/DeepSeek-V4-Flash"</span>,
+    messages=[{<span class="s">"role"</span>: <span class="s">"user"</span>, <span class="s">"content"</span>: <span class="s">"用一句话介绍你自己"</span>}],
+    stream=<span class="n">True</span>
+)</pre>
+<div class="out"><small>输出 · 首字 146ms · 112 tokens/s</small>你好，我是 DeepSeek-V4-Flash，回答又快又省。</div></div></div></div>
+
+<div class="sec"><div class="sec-h"><h2>为什么选择星云拓扑</h2><p>模型部署、扩容、加速的麻烦，都交给我们</p></div>
+<div class="feat">
+<div class="card"><div class="ico"><svg width="22" height="22" fill="none" stroke="#0f766e" stroke-width="2"><path d="M12 2 4 13h7l-1 7 8-11h-7z"/></svg></div><h3>极速推理</h3><p>自研推理加速引擎，同等硬件下吞吐更高，长文本与高并发场景依然稳定。</p></div>
+<div class="card"><div class="ico"><svg width="22" height="22" fill="none" stroke="#0f766e" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M8 9h6M8 13h6M11 9v8"/></svg></div><h3>按量计费</h3><p>按实际消耗的 Token 计费，没有月费和最低消费，多款模型可免费调用。</p></div>
+<div class="card"><div class="ico"><svg width="22" height="22" fill="none" stroke="#0f766e" stroke-width="2"><circle cx="4" cy="15" r="2"/><circle cx="11" cy="5" r="2"/><circle cx="18" cy="14" r="2"/><path d="M5.5 13.5 9.8 6.6M12.6 6.3l4 6.2M6 15h10"/></svg></div><h3>智能路由</h3><p>多机房多线路自动调度，单点故障秒级切换，调用不中断。</p></div>
+<div class="card"><div class="ico"><svg width="22" height="22" fill="none" stroke="#0f766e" stroke-width="2"><path d="M11 2 3 6v5c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m7.5 11 2.5 2.5 4.5-5"/></svg></div><h3>数据安全</h3><p>请求数据不留存、不用于训练，支持国内数据中心与专属网络隔离。</p></div>
+<div class="card"><div class="ico"><svg width="22" height="22" fill="none" stroke="#0f766e" stroke-width="2"><path d="M3 17 9 11l4 4 6-8"/><path d="M15 7h4v4"/></svg></div><h3>弹性扩容</h3><p>流量高峰自动扩容，企业用户可申请专属并发与 SLA 保障。</p></div>
+<div class="card"><div class="ico"><svg width="22" height="22" fill="none" stroke="#0f766e" stroke-width="2"><path d="M4 7h14M4 11h14M4 15h9"/><rect x="2" y="3" width="18" height="16" rx="3"/></svg></div><h3>私有部署</h3><p>支持模型微调与私有化部署，训练好的模型直接上线为专属 API。</p></div>
+</div></div>
+
+<div class="band"><canvas id="neb2"></canvas><div><h2>今天就开始构建你的 AI 应用</h2><p>注册即送体验额度，三大主打模型随你试</p></div><a class="btn lg">免费注册 →</a></div>
+
+<footer><div class="ft">
+<div><div class="logo"><div class="mark"><svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M3 13 8 4l7 6-6 5z" stroke="#fff" stroke-width="1.3" opacity=".75"/><circle cx="3" cy="13" r="2" fill="#fff"/><circle cx="8" cy="4" r="2" fill="#fff"/><circle cx="15" cy="10" r="2" fill="#fff"/><circle cx="9" cy="15" r="1.4" fill="#fff"/></svg></div><span class="wm"><b>星云拓扑</b><small>NEBULA TOPOLOGY</small></span></div>
+<p class="slogan">让好模型触手可及</p>
+<div class="social"><i><svg width="18" height="18" fill="none" stroke="#3d4c4b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5 2 9l4 4M12 5l4 4-4 4"/></svg></i><i><svg width="18" height="18" fill="none" stroke="#3d4c4b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="14" height="10" rx="2"/><path d="m6 2 2 3M12 2l-2 3"/></svg></i><i><svg width="18" height="18" fill="none" stroke="#3d4c4b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h5a2 2 0 0 1 2 2v10a2 2 0 0 0-2-2H3zM15 3h-3a2 2 0 0 0-2 2"/></svg></i><i><svg width="18" height="18" fill="none" stroke="#3d4c4b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h12v8H9l-4 3v-3H3z"/></svg></i></div></div>
+<div><h5>产品</h5><a>大模型推理 API</a><a>Token 智能调度</a><a>专属算力实例</a><a>推理加速服务</a><a>私有化部署</a></div>
+<div><h5>开发者</h5><a>API 文档</a><a>模型广场</a><a>价格</a><a>更新日志</a><a>服务状态</a></div>
+<div><h5>公司</h5><a>关于我们</a><a>客户案例</a><a>加入我们</a><a>用户协议</a><a>隐私协议</a></div>
+<div><div class="qr"><div>关注公众号<canvas class="qrc" data-seed="3"></canvas></div><div>微信交流群<canvas class="qrc" data-seed="8"></canvas></div></div>
+<div class="contact"><h5>联系我们</h5>业务咨询：<a>提交需求</a><br>市场合作：<a>contact@xingyuntuopu.com</a><br>公司地址：待补充</div></div>
+</div><div class="cp">© 2026 星云拓扑 保留所有权利<span>用户协议 · 隐私协议</span></div></footer>
+
+<script>
+function rng(seed){return function(){seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296}}
+function softNebula(cv,opt){
+  const W=cv.clientWidth,H=cv.clientHeight,dpr=window.devicePixelRatio||1;
+  cv.width=W*dpr;cv.height=H*dpr;const c=cv.getContext('2d');c.scale(dpr,dpr);
+  const r=rng(opt.seed),pal=opt.pal;
+  const arms=[];for(let a=0;a<opt.arms;a++)arms.push({ang:r()*Math.PI*2,curl:0.8+r()*1.4,len:0.6+r()*0.5});
+  const cx=W*opt.cx,cy=H*opt.cy,R=Math.min(W,H)*opt.size;
+  function pt(){const a=arms[Math.floor(r()*arms.length)],t=Math.pow(r(),0.8)*a.len,th=a.ang+t*a.curl*2;
+    const sp=R*(0.12+0.25*t)*(r()-.5)*2;return[cx+Math.cos(th)*t*R+sp*Math.cos(th+1.57),cy+Math.sin(th)*t*R*0.72+sp*Math.sin(th+1.57),t]}
+  c.filter='blur('+opt.blur+'px)';
+  for(let i=0;i<opt.clouds;i++){const[x,y,t]=pt();const rad=R*(0.08+r()*0.26)*(1.2-t*.5);const col=pal[Math.floor(r()*pal.length)];
+    const g=c.createRadialGradient(x,y,0,x,y,rad);g.addColorStop(0,col.replace('A',(opt.alpha*(0.6+r()*0.8)).toFixed(3)));g.addColorStop(1,col.replace('A','0'));c.fillStyle=g;c.beginPath();c.arc(x,y,rad,0,7);c.fill()}
+  if(opt.dust){c.globalCompositeOperation='destination-out';for(let i=0;i<opt.dust;i++){const[x,y]=pt();const rad=R*(0.03+r()*0.08);const g=c.createRadialGradient(x,y,0,x,y,rad);g.addColorStop(0,'rgba(0,0,0,.35)');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.beginPath();c.arc(x,y,rad,0,7);c.fill()}c.globalCompositeOperation='source-over'}
+  c.filter='blur(6px)';const core=c.createRadialGradient(cx,cy,0,cx,cy,R*0.32);core.addColorStop(0,'rgba(255,255,255,.95)');core.addColorStop(.25,opt.core);core.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=core;c.beginPath();c.arc(cx,cy,R*.32,0,7);c.fill();
+  c.filter='none';
+  for(let i=0;i<opt.stars;i++){const[x,y]=r()<.75?pt():[r()*W,r()*H];const s=r()<.04?1.8:r()*1.1+.3;c.fillStyle='rgba(255,255,255,'+(0.35+r()*0.65).toFixed(2)+')';c.beginPath();c.arc(x,y,s,0,7);c.fill();
+    if(s>1.6){c.strokeStyle='rgba(255,255,255,.5)';c.lineWidth=.6;c.beginPath();c.moveTo(x-6,y);c.lineTo(x+6,y);c.moveTo(x,y-6);c.lineTo(x,y+6);c.stroke()}}
+  const nodes=[];let guard=0;while(nodes.length<opt.nodes&&guard++<2000){const[x,y]=pt();if(nodes.every(n=>Math.hypot(n[0]-x,n[1]-y)>R*0.16))nodes.push([x,y])}
+  c.lineWidth=1;const seen=new Set();
+  nodes.forEach((n,i)=>{nodes.map((m,j)=>[Math.hypot(m[0]-n[0],m[1]-n[1]),j]).filter(e=>e[1]!==i).sort((a,b)=>a[0]-b[0]).slice(0,2).forEach(([,j])=>{const k=Math.min(i,j)+'-'+Math.max(i,j);if(seen.has(k))return;seen.add(k);const m=nodes[j];
+    const g=c.createLinearGradient(n[0],n[1],m[0],m[1]);g.addColorStop(0,'rgba(255,255,255,.8)');g.addColorStop(.5,'rgba(255,255,255,.3)');g.addColorStop(1,'rgba(255,255,255,.8)');c.strokeStyle=g;c.beginPath();c.moveTo(n[0],n[1]);c.lineTo(m[0],m[1]);c.stroke()})});
+  nodes.forEach((n,i)=>{const big=i%4==0;c.fillStyle='rgba(255,255,255,.22)';c.beginPath();c.arc(n[0],n[1],big?9:6,0,7);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(n[0],n[1],big?3.4:2.4,0,7);c.fill()});
+}
+softNebula(document.getElementById('neb'),{seed:7,arms:3,cx:.56,cy:.5,size:.62,clouds:520,blur:14,alpha:.12,dust:60,stars:520,nodes:15,core:'rgba(178,240,228,.75)',
+  pal:['rgba(15,118,110,A)','rgba(13,148,136,A)','rgba(14,116,144,A)','rgba(8,145,178,A)','rgba(45,212,191,A)','rgba(30,70,90,A)','rgba(17,94,89,A)','rgba(217,119,6,A)']});
+softNebula(document.getElementById('neb2'),{seed:21,arms:2,cx:.6,cy:.5,size:.9,clouds:260,blur:12,alpha:.14,dust:20,stars:260,nodes:8,core:'rgba(252,211,77,.35)',
+  pal:['rgba(45,212,191,A)','rgba(94,234,212,A)','rgba(34,211,238,A)','rgba(251,191,36,A)']});
+
+document.querySelectorAll('canvas.qrc').forEach(cv=>{const n=25,d=window.devicePixelRatio||1,W=cv.clientWidth-16;cv.width=W*d;cv.height=W*d;const c=cv.getContext('2d');c.scale(d,d);const r=rng(+cv.dataset.seed*977),u=W/n;c.fillStyle='#1c2b2a';
+for(let y=0;y<n;y++)for(let x=0;x<n;x++){const f=(x<7&&y<7)||(x>n-8&&y<7)||(x<7&&y>n-8);if(!f&&r()<.48)c.fillRect(x*u,y*u,u+.3,u+.3)}
+[[0,0],[n-7,0],[0,n-7]].forEach(([x,y])=>{c.fillRect(x*u,y*u,7*u,7*u);c.clearRect((x+1)*u,(y+1)*u,5*u,5*u);c.fillRect((x+2)*u,(y+2)*u,3*u,3*u)});
+c.fillStyle='#fff';c.fillRect(W/2-14,W/2-14,28,28);const g=c.createLinearGradient(W/2-11,W/2-11,W/2+11,W/2+11);g.addColorStop(0,'#0a2f2c');g.addColorStop(1,'#2dd4bf');c.fillStyle=g;c.beginPath();c.roundRect(W/2-11,W/2-11,22,22,5);c.fill()});
+</script>
+</body></html>

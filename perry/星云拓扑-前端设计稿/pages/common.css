@@ -1,0 +1,44 @@
+@import url("https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap");
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--f-display:"Noto Serif SC","Songti SC","STSong",serif;--f-body:"Manrope","Noto Sans SC","PingFang SC",sans-serif;--f-mono:"JetBrains Mono","SF Mono",Menlo,monospace;--p:#0f766e;--p2:#14b8a6;--ink:#0f172a;--mut:#64748b;--line:#e6e8f0;--bg:#f8fafa;--card:#fff}
+body{font-family:var(--f-body);letter-spacing:.01em;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;font-size:14px}
+a{color:inherit;text-decoration:none}
+.nav{height:64px;display:flex;align-items:center;padding:0 56px;background:rgba(255,255,255,.88);border-bottom:1px solid var(--line);position:relative;z-index:5}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;letter-spacing:.5px}
+.mark{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#0a2f2c,#0f766e 60%,#2dd4bf);display:grid;place-items:center;color:#fff;font-size:15px;font-weight:800;box-shadow:0 4px 12px -4px rgba(15,118,110,.45)}
+.menu{display:flex;gap:34px;margin-left:60px;font-size:14px;color:#334155}
+.menu a.on{color:var(--p);font-weight:600}
+.right{margin-left:auto;display:flex;gap:12px;align-items:center}
+.btn{height:38px;padding:0 18px;border-radius:9px;font-size:14px;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;font-weight:500;color:var(--ink)}
+.btn.pri{background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;border:0;box-shadow:0 8px 20px -8px rgba(15,118,110,.45)}
+.btn.lg{height:48px;padding:0 28px;font-size:15px;border-radius:11px}
+.tag{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;font-size:12px;background:#f1f2f8;color:#475569;white-space:nowrap}
+.tag.free{background:#e9f9f0;color:#059669}
+.tag.new{background:#e3f3f0;color:var(--p)}
+.tag.hot{background:#fff1ec;color:#ea580c}
+.av{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:14px;flex:none}
+.c1{background:linear-gradient(135deg,#0d3b38,#0f766e)}
+.c2{background:linear-gradient(135deg,#0e7490,#22d3ee)}
+.c3{background:linear-gradient(135deg,#0ea5e9,#2563eb)}
+.c4{background:linear-gradient(135deg,#f97316,#ef4444)}
+.c5{background:linear-gradient(135deg,#10b981,#059669)}
+.c6{background:linear-gradient(135deg,#111827,#374151)}
+.c7{background:linear-gradient(135deg,#ec4899,#f43f5e)}
+.c8{background:linear-gradient(135deg,#eab308,#f59e0b)}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px}
+
+/* 字体：标题、模型名、关键数字用衬线；正文无衬线；代码等宽 */
+body h1,body h2,body h3,body h4,.stats b,.sm-f b,.m-top b,.ri b,.notice,.kick,.trio span,.dev h2,.band h2{font-family:var(--f-display)}
+body h1{letter-spacing:.01em;font-weight:900}
+body h2{letter-spacing:.02em;font-weight:700}
+.logo{letter-spacing:0}
+pre,code{font-family:var(--f-mono)!important}
+.kpi b,.price b{font-family:"Manrope",var(--f-body);font-variant-numeric:tabular-nums}
+.f-in a,.f-in p,.sm-b p,.m p,.sub,.sec-h p{letter-spacing:.03em}
+
+/* 字标：粗黑无衬线 字挨紧 下面一行小英文 */
+.wm{display:inline-flex;flex-direction:column;align-items:flex-end;line-height:1}
+.wm b{font-family:"Noto Sans SC","PingFang SC",sans-serif;font-weight:900;font-size:21px;letter-spacing:.01em;color:inherit}
+.wm small{font-family:"Manrope",sans-serif;font-size:7.5px;font-weight:800;letter-spacing:.14em;margin-top:4px;opacity:.75}
+.mark{width:32px;height:32px}
+.menu,.nav .btn{font-family:"Noto Sans SC","Manrope",sans-serif}

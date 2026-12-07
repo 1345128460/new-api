@@ -698,8 +698,12 @@ func updateOptionMap(key string, value string) (err error) {
 		common.LinuxDOMinimumTrustLevel, _ = strconv.Atoi(value)
 	case "Footer":
 		common.Footer = value
+	case "FooterContactHtml":
+		common.FooterContactHtml = value
 	case "SystemName":
 		common.SystemName = value
+	case "SystemSubtitle":
+		common.SystemSubtitle = value
 	case "Logo":
 		common.Logo = value
 	case "WeChatServerAddress":
