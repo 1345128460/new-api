@@ -89,7 +89,6 @@ const defaultAuthSettings: AuthSettings = {
   KYCAccessKeySecret: '',
   KYCAesKey: '',
   KYCProvider: 'aliyun',
-  KYCReturnUrl: '',
 }
 
 export function AuthSettings() {

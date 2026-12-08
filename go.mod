@@ -81,6 +81,7 @@ require (
 	github.com/alibabacloud-go/debug v1.0.1 // indirect
 	github.com/alibabacloud-go/endpoint-util v1.1.0 // indirect
 	github.com/alibabacloud-go/openapi-util v0.1.1 // indirect
+	github.com/alibabacloud-go/saf-20190521/v4 v4.0.0 // indirect
 	github.com/alibabacloud-go/tea-utils/v2 v2.0.10 // indirect
 	github.com/aliyun/credentials-go v1.4.5 // indirect
 	github.com/bmatcuk/doublestar/v4 v4.6.1 // indirect

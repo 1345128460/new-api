@@ -82,9 +82,11 @@ export interface StartVerificationInput {
   id_number: string
   company_name?: string
   credit_code?: string
-  meta_info: string
 }
 
+// Creates the provider session and returns the certify_url that opens
+// directly in Alipay: desktops render it as a QR code, mobiles hand it to
+// the Alipay app.
 export function startVerification(
   input: StartVerificationInput
 ): Promise<StartVerificationData> {

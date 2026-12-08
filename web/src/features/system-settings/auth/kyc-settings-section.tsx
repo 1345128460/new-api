@@ -66,7 +66,6 @@ const kycSchema = z.object({
   KYCAccessKeySecret: z.string(),
   KYCAesKey: z.string(),
   KYCProvider: z.string(),
-  KYCReturnUrl: z.string(),
 })
 
 type KycFormValues = z.infer<typeof kycSchema>
@@ -377,27 +376,6 @@ export function KycSettingsSection({ defaultValues }: KycSectionProps) {
               )}
             />
           </div>
-
-          <FormField
-            control={form.control}
-            name='KYCReturnUrl'
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>
-                  {t('Verification result return URL (ReturnUrl)')}
-                </FormLabel>
-                <FormControl>
-                  <Input {...field} placeholder='https://example.com/verify-identity' />
-                </FormControl>
-                <FormDescription>
-                  {t(
-                    'The URL users are redirected back to after completing face verification, for example https://example.com/verify-identity'
-                  )}
-                </FormDescription>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
 
           {enterpriseEnabled ? (
             <>

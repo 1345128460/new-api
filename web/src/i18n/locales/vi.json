@@ -1,5 +1,8 @@
 {
   "translation": {
+    "360": "360",
+    "1000": "1000",
+    "10000": "10000",
     "SMS code validity (minutes)": "Thời hạn mã SMS (phút)",
     "How long the SMS verification code stays valid, 1–15 minutes; keep it consistent with the approved template content": "Thời hạn hiệu lực của mã xác nhận SMS, 1–15 phút; giữ nhất quán với nội dung mẫu đã được phê duyệt",
     "Enter your phone number": "Nhập số điện thoại của bạn",
@@ -36,9 +39,6 @@
     "Please bind a phone number before using this service": "Vui lòng liên kết số điện thoại trước khi sử dụng dịch vụ",
     "Please wait {{seconds}} seconds before requesting another SMS code.": "Vui lòng đợi {{seconds}} giây trước khi yêu cầu mã SMS khác.",
     "Require a mainland China phone number with SMS verification for registration and sign-in; accounts without a phone will be asked to bind one": "Đăng ký và đăng nhập yêu cầu số điện thoại Trung Quốc đại lục với xác minh SMS; tài khoản chưa liên kết sẽ được yêu cầu liên kết",
-    "360": "360",
-    "1000": "1000",
-    "10000": "10000",
     "_copy": "_bản sao",
     "，": ", ",
     ", and": ", và",
@@ -2093,7 +2093,6 @@
     "Deterministic sampling seed (best-effort)": "Hạt giống lấy mẫu xác định (cố gắng tốt nhất)",
     "Developer Friendly": "Thân thiện với nhà phát triển",
     "Device Type Preference": "Ưu tiên loại thiết bị",
-    "Device information is missing, please refresh the page and try again": "Thiếu thông tin thiết bị, vui lòng tải lại trang và thử lại",
     "Dify": "Dify",
     "Dify channels only support chatflow and agent, and agent does not support images": "Kênh Dify chỉ hỗ trợ chatflow và agent, và agent không hỗ trợ hình ảnh",
     "Digest:": "Tóm tắt:",
@@ -7597,7 +7596,6 @@
     "Verification email sent": "Email xác thực đã được gửi",
     "Verification failed": "Xác thực thất bại",
     "Verification failed. Please try again.": "Xác minh thất bại. Vui lòng thử lại.",
-    "Verification result return URL (ReturnUrl)": "URL quay lại kết quả xác minh (ReturnUrl)",
     "Verification flow expired": "Quy trình xác minh đã hết hạn",
     "Verification is not configured properly": "Xác thực chưa được cấu hình đúng cách",
     "Verification method": "Phương thức xác thực",
@@ -7957,8 +7955,6 @@
     "Scan with Alipay": "Quét bằng Alipay",
     "Scan the QR code with Alipay to complete face verification": "Quét mã QR bằng Alipay để hoàn tất xác minh khuôn mặt",
     "Valid for {{time}}": "Còn hiệu lực {{time}}",
-    "The QR code has expired, please retry": "Mã QR đã hết hạn, vui lòng thử lại",
-    "The URL users are redirected back to after completing face verification, for example https://example.com/verify-identity": "URL người dùng được chuyển hướng về sau khi hoàn tất xác minh khuôn mặt, ví dụ https://example.com/verify-identity",
     "Open the verification page on this device": "Mở trang xác minh trên thiết bị này",
     "Waiting for the verification result...": "Đang chờ kết quả xác minh...",
     "Verification complete": "Xác minh hoàn tất",
@@ -8012,6 +8008,13 @@
     "Aliyun Access Key Secret": "Aliyun Access Key Secret",
     "The AccessKey ID of a RAM sub-account granted only the Cloudauth permissions.": "AccessKey ID của tài khoản phụ RAM chỉ được cấp quyền Cloudauth.",
     "Stored in the system configuration, never displayed in plaintext.": "Lưu trong cấu hình hệ thống, không hiển thị dạng văn bản rõ.",
-    "Encrypts the stored identity data. Set it once and never change it: switching the key makes previously stored data undecryptable.": "Mã hóa dữ liệu danh tính đã lưu. Chỉ đặt một lần và không thay đổi: đổi khóa sẽ khiến dữ liệu cũ không thể giải mã."
+    "Encrypts the stored identity data. Set it once and never change it: switching the key makes previously stored data undecryptable.": "Mã hóa dữ liệu danh tính đã lưu. Chỉ đặt một lần và không thay đổi: đổi khóa sẽ khiến dữ liệu cũ không thể giải mã.",
+    "Regenerate QR code": "Tạo lại mã QR",
+    "Face verification did not pass, please try again": "Xác minh khuôn mặt chưa đạt, vui lòng thử lại",
+    "This identity is already verified on another account": "Danh tính này đã được xác minh trên tài khoản khác",
+    "This company is already verified on another account": "Doanh nghiệp này đã được xác minh trên tài khoản khác",
+    "I have completed the verification": "Tôi đã hoàn tất xác minh",
+    "No verification result yet, please wait a moment and try again": "Chưa có kết quả xác minh, vui lòng đợi một lúc rồi thử lại",
+    "Save identity verification settings": "Lưu cài đặt xác minh danh tính"
   }
 }

@@ -10,16 +10,27 @@ import (
 	"sync"
 	"time"
 
-	cloudauth "github.com/alibabacloud-go/cloudauth-20190307/v4/client"
 	openapiutil "github.com/alibabacloud-go/darabonba-openapi/v2/utils"
+	saf "github.com/alibabacloud-go/saf-20190521/v4/client"
 	dara "github.com/alibabacloud-go/tea/dara"
 
 	"github.com/QuantumNous/new-api/common"
 )
 
-// Provider abstracts the face-verification backend. The Aliyun Cloudauth
-// implementation below is the only one; the interface keeps a future
-// WeChat-scan provider drop-in.
+// The verification runs on the Alipay-face scheme of Aliyun's financial-grade
+// identity service (saf `fin_face_verify`, bizCode=FACE): initiation returns
+// a certifyUrl that Alipay opens directly, so a PC can show it as a QR code
+// and the scanning phone goes straight into face verification without an
+// intermediate page. No device MetaInfo is involved.
+const (
+	kycSafEndpoint = "saf.cn-shanghai.aliyuncs.com"
+	kycSafService  = "fin_face_verify"
+	kycBizCode     = "FACE"
+)
+
+// Provider abstracts the face-verification backend. The Aliyun implementation
+// below is the only one; the interface keeps a future WeChat-scan provider
+// drop-in.
 type Provider interface {
 	// Initiate creates a verification session and returns the scannable URL.
 	Initiate(ctx context.Context, req *InitRequest) (*InitResult, error)
@@ -35,10 +46,10 @@ type InitRequest struct {
 	UserId   int
 	RealName string
 	IdNumber string
-	// MetaInfo carries the browser environment params collected by the
-	// verification page via window.getMetaInfo(). The PC/H5 web scheme does
-	// not return a CertifyUrl without it.
-	MetaInfo string
+	// CallbackUrl is the server-to-server completion notification endpoint;
+	// the provider appends certifyId and passed to it once the face scan
+	// finishes. Empty means the parameter is omitted.
+	CallbackUrl string
 }
 
 type InitResult struct {
@@ -48,8 +59,7 @@ type InitResult struct {
 }
 
 type QueryResult struct {
-	Passed  bool
-	SubCode string
+	Passed bool
 }
 
 // BizChecker validates that the legal representative actually belongs to the
@@ -119,7 +129,7 @@ func newAliyunProvider() (Provider, error) {
 	return &aliyunProvider{}, nil
 }
 
-func (p *aliyunProvider) client() (*cloudauth.Client, error) {
+func (p *aliyunProvider) client() (*saf.Client, error) {
 	accessKeyId, accessKeySecret, err := aliyunCredentials()
 	if err != nil {
 		return nil, err
@@ -127,99 +137,114 @@ func (p *aliyunProvider) client() (*cloudauth.Client, error) {
 	config := &openapiutil.Config{
 		AccessKeyId:     dara.String(accessKeyId),
 		AccessKeySecret: dara.String(accessKeySecret),
-		Endpoint:        dara.String("cloudauth.aliyuncs.com"),
+		Endpoint:        dara.String(kycSafEndpoint),
 	}
-	return cloudauth.NewClient(config)
+	return saf.NewClient(config)
 }
 
-func (p *aliyunProvider) Initiate(ctx context.Context, req *InitRequest) (*InitResult, error) {
-	cfg := Snapshot()
+// execute runs one fin_face_verify operation (init or query). The saf API
+// packs every operation into ServiceParameters JSON; responses come back as
+// an untyped Data map whose keys the provider docs spell certifyId,
+// certifyUrl and passed.
+func (p *aliyunProvider) execute(ctx context.Context, params map[string]any) (map[string]any, error) {
 	client, err := p.client()
 	if err != nil {
 		return nil, err
 	}
-	outerOrderNo := fmt.Sprintf("NAPI%s%d%d", req.Type, time.Now().UnixMilli(), req.UserId)
-	// The PC/H5 web scheme requires the browser-collected MetaInfo: without
-	// it Aliyun returns Code=200 but no CertifyUrl.
-	if req.MetaInfo == "" {
-		return nil, fmt.Errorf("MetaInfo is required: the verification page must pass the browser environment params")
+	payload, err := common.Marshal(params)
+	if err != nil {
+		return nil, err
 	}
-	request := &cloudauth.InitFaceVerifyRequest{
-		SceneId:      dara.Int64(cfg.SceneId),
-		OuterOrderNo: dara.String(outerOrderNo),
-		ProductCode:  dara.String(cfg.ProductCode),
-		CertType:     dara.String("IDENTITY_CARD"),
-		CertName:     dara.String(req.RealName),
-		CertNo:       dara.String(req.IdNumber),
-		MetaInfo:     dara.String(req.MetaInfo),
-	}
-	// CertifyUrlType is optional: PC pages pass WEB and mobile pages pass H5;
-	// when omitted, Aliyun detects the device type from MetaInfo.
-	if cfg.CertifyUrlType != "" {
-		request.CertifyUrlType = dara.String(cfg.CertifyUrlType)
-	}
-	// ReturnUrl sends the user back to the configured page after face scan.
-	if cfg.ReturnUrl != "" {
-		request.ReturnUrl = dara.String(cfg.ReturnUrl)
-	}
-	response, err := client.InitFaceVerifyWithOptions(request, runtimeOptions(ctx))
+	response, err := client.ExecuteRequestWithOptions(&saf.ExecuteRequestRequest{
+		Service:           dara.String(kycSafService),
+		ServiceParameters: dara.String(string(payload)),
+	}, runtimeOptions(ctx))
 	if err != nil {
 		return nil, err
 	}
 	if response == nil || response.Body == nil {
-		return nil, fmt.Errorf("InitFaceVerify failed: empty response body")
+		return nil, fmt.Errorf("fin_face_verify failed: empty response body")
 	}
 	body := response.Body
-	if body.Code == nil || *body.Code != "200" {
+	if body.Code == nil || *body.Code != 200 {
 		message := "unknown provider error"
 		if body.Message != nil {
 			message = *body.Message
 		}
-		return nil, fmt.Errorf("InitFaceVerify failed (Code=%s, RequestId=%s): %s",
-			deref(body.Code), deref(body.RequestId), message)
+		return nil, fmt.Errorf("fin_face_verify failed (Code=%d, RequestId=%s): %s",
+			derefInt(body.Code), deref(body.RequestId), message)
 	}
-	result := body.ResultObject
-	if result == nil || result.CertifyId == nil || result.CertifyUrl == nil {
-		return nil, fmt.Errorf("InitFaceVerify returned no CertifyUrl (RequestId=%s, has CertifyId=%t)",
-			deref(body.RequestId), result != nil && result.CertifyId != nil)
+	if body.Data == nil {
+		return nil, fmt.Errorf("fin_face_verify returned no data (RequestId=%s)", deref(body.RequestId))
+	}
+	return body.Data, nil
+}
+
+// dataString reads a response field case-insensitively; the saf Data map
+// keys follow the lowercase doc spelling but have been observed capitalized.
+func dataString(data map[string]any, key string) string {
+	for _, candidate := range []string{key, strings.ToUpper(key[:1]) + key[1:]} {
+		if value, ok := data[candidate].(string); ok && value != "" {
+			return value
+		}
+	}
+	return ""
+}
+
+func (p *aliyunProvider) Initiate(ctx context.Context, req *InitRequest) (*InitResult, error) {
+	cfg := Snapshot()
+	outerOrderNo := fmt.Sprintf("NAPI%s%d%d", req.Type, time.Now().UnixMilli(), req.UserId)
+	params := map[string]any{
+		"method":       "init",
+		"sceneId":      cfg.SceneId,
+		"outerOrderNo": outerOrderNo,
+		"bizCode":      kycBizCode,
+		"identityType": "CERT_INFO",
+		"certType":     "IDENTITY_CARD",
+		"certName":     req.RealName,
+		"certNo":       req.IdNumber,
+		// returnUrl is required by the product but an empty value is the
+		// documented way to skip the business-page redirect; the result page
+		// stays inside Alipay and settlement happens server-side.
+		"returnUrl": "",
+	}
+	if req.CallbackUrl != "" {
+		params["callbackUrl"] = req.CallbackUrl
+	}
+	data, err := p.execute(ctx, params)
+	if err != nil {
+		return nil, err
+	}
+	certifyId := dataString(data, "certifyId")
+	certifyUrl := dataString(data, "certifyUrl")
+	if certifyId == "" || certifyUrl == "" {
+		return nil, fmt.Errorf("fin_face_verify init returned no certifyUrl (has certifyId=%t)", certifyId != "")
 	}
 	return &InitResult{
-		CertifyId:  *result.CertifyId,
-		CertifyUrl: *result.CertifyUrl,
-		ExpiresAt:  time.Now().Add(30 * time.Minute),
+		CertifyId:  certifyId,
+		CertifyUrl: certifyUrl,
+		// The provider issues certifyId/certifyUrl valid for 30 minutes and
+		// one submission.
+		ExpiresAt: time.Now().Add(30 * time.Minute),
 	}, nil
 }
 
 func (p *aliyunProvider) Query(ctx context.Context, certifyId string) (*QueryResult, error) {
 	cfg := Snapshot()
-	client, err := p.client()
+	data, err := p.execute(ctx, map[string]any{
+		"method":    "query",
+		"certifyId": certifyId,
+		"sceneId":   cfg.SceneId,
+	})
 	if err != nil {
 		return nil, err
 	}
-	request := &cloudauth.DescribeFaceVerifyRequest{
-		SceneId:   dara.Int64(cfg.SceneId),
-		CertifyId: dara.String(certifyId),
-	}
-	response, err := client.DescribeFaceVerifyWithOptions(request, runtimeOptions(ctx))
-	if err != nil {
-		return nil, err
-	}
-	body := response.Body
-	if body == nil || body.Code == nil || *body.Code != "200" {
-		message := "unknown provider error"
-		if body != nil && body.Message != nil {
-			message = *body.Message
-		}
-		return nil, fmt.Errorf("DescribeFaceVerify failed: %s", message)
-	}
-	result := body.ResultObject
-	if result == nil || result.Passed == nil {
-		// The session exists but the user has not finished the face scan yet.
-		return &QueryResult{Passed: false, SubCode: ""}, nil
-	}
+	// passed is T once the face scan succeeded. F covers both "failed" and
+	// "not submitted yet": the provider keeps answering F until the user
+	// finishes in Alipay, so callers must not treat F as terminal; the
+	// completion callback is what settles failures promptly.
 	return &QueryResult{
-		Passed:  *result.Passed == "T",
-		SubCode: deref(result.SubCode),
+		Passed: dataString(data, "passed") == "T",
 	}, nil
 }
 
@@ -240,16 +265,26 @@ func deref(value *string) string {
 	return *value
 }
 
-// subCodeReasons maps provider SubCodes to user-readable English source keys.
-// Unknown codes fall back to a generic message carrying the raw code.
+func derefInt(value *int32) int32 {
+	if value == nil {
+		return 0
+	}
+	return *value
+}
+
+// subCodeReasons maps provider result codes to user-readable English source
+// keys. Unknown codes fall back to a generic message carrying the raw code.
 var subCodeReasons = map[string]string{
-	"CERT_NOT_MATCH":     "Identity information does not match, please check your name and ID number",
-	"CERT_INFO_INVALID":  "Identity information is invalid, please check your name and ID number",
-	"FACE_NOT_MATCH":     "Face verification failed, the scanned face does not match the ID record",
-	"FACE_INVALID":       "Face capture failed, please retry in a well-lit environment",
-	"LIVENESS_FAILED":    "Liveness detection failed, please retry following the on-screen instructions",
-	"ID_PHOTO_NOT_FOUND": "No ID photo found in the authority database for this identity",
-	"ORDER_SUCCESS":      "",
+	"VERIFICATION_NOT_PASSED":   "Face verification did not pass, please try again",
+	"IDENTITY_ALREADY_VERIFIED": "This identity is already verified on another account",
+	"COMPANY_ALREADY_VERIFIED":  "This company is already verified on another account",
+	"CERT_NOT_MATCH":            "Identity information does not match, please check your name and ID number",
+	"CERT_INFO_INVALID":         "Identity information is invalid, please check your name and ID number",
+	"FACE_NOT_MATCH":            "Face verification failed, the scanned face does not match the ID record",
+	"FACE_INVALID":              "Face capture failed, please retry in a well-lit environment",
+	"LIVENESS_FAILED":           "Liveness detection failed, please retry following the on-screen instructions",
+	"ID_PHOTO_NOT_FOUND":        "No ID photo found in the authority database for this identity",
+	"ORDER_SUCCESS":             "",
 }
 
 // ReasonForSubCode translates a provider sub-code; empty means success.

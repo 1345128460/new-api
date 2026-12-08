@@ -45,7 +45,6 @@ const AUTH_SECTIONS = [
           KYCAccessKeySecret: settings.KYCAccessKeySecret,
           KYCAesKey: settings.KYCAesKey,
           KYCProvider: settings.KYCProvider,
-          KYCReturnUrl: settings.KYCReturnUrl,
         }}
       />
     ),

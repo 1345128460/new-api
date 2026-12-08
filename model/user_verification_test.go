@@ -16,6 +16,7 @@ func setupVerificationTables(t *testing.T) {
 	t.Cleanup(func() {
 		DB.Exec("DELETE FROM user_verifications")
 		DB.Exec("DELETE FROM user_verification_sessions")
+		DB.Exec("DELETE FROM user_verification_drafts")
 	})
 }
 

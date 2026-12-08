@@ -176,7 +176,6 @@ export type AuthSettings = {
   KYCAccessKeySecret: string
   KYCAesKey: string
   KYCProvider: string
-  KYCReturnUrl: string
   EmailAliasRestrictionEnabled: boolean
   EmailDomainWhitelist: string
   ServerAddress: string

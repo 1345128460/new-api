@@ -76,7 +76,7 @@ type UserVerificationSession struct {
 	UserId      int    `json:"user_id" gorm:"not null;index"`
 	Type        string `json:"type" gorm:"type:varchar(16);not null"`
 	CertifyId   string `json:"certify_id" gorm:"type:varchar(128);uniqueIndex"`
-	CertifyUrl  string `json:"certify_url" gorm:"type:varchar(512)"`
+	CertifyUrl  string `json:"certify_url" gorm:"type:text"`
 	Status      int    `json:"status" gorm:"type:int;not null;default:1"`
 	ResultCode  string `json:"result_code" gorm:"type:varchar(128)"`
 	ExpiresAt   int64  `json:"expires_at" gorm:"bigint;column:expires_at"`

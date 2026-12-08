@@ -4,11 +4,13 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"net/url"
 	"strings"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/service/kyc"
+	"github.com/QuantumNous/new-api/setting/system_setting"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -20,14 +22,15 @@ type startVerificationRequest struct {
 	IdNumber    string `json:"id_number"`
 	CompanyName string `json:"company_name"`
 	CreditCode  string `json:"credit_code"`
-	MetaInfo    string `json:"meta_info"`
 }
 
 // StartVerification creates a provider verification session and returns the
-// Alipay-scannable URL. Both paths settle through the same session/result
-// tables: personal (the user scans and face-verifies) or enterprise (the
-// legal representative scans and face-verifies, then the business check ties
-// the person to the company).
+// Alipay-scannable URL. The certifyUrl opens directly in Alipay, so the PC
+// shows it as a QR code and a phone opens the Alipay app straight into face
+// verification. Both entry routes (start and qr) settle through the same
+// session/result tables: personal (the user scans and face-verifies) or
+// enterprise (the legal representative scans and face-verifies, then the
+// business check ties the person to the company).
 func StartVerification(c *gin.Context) {
 	userId := c.GetInt("id")
 	if !common.KYCEnabled {
@@ -49,7 +52,6 @@ func StartVerification(c *gin.Context) {
 	req.IdNumber = strings.TrimSpace(req.IdNumber)
 	req.CompanyName = strings.TrimSpace(req.CompanyName)
 	req.CreditCode = strings.TrimSpace(req.CreditCode)
-	req.MetaInfo = strings.TrimSpace(req.MetaInfo)
 
 	if req.Type != model.VerificationTypePersonal && req.Type != model.VerificationTypeEnterprise {
 		common.ApiErrorT(c, "Invalid verification type")
@@ -75,15 +77,36 @@ func StartVerification(c *gin.Context) {
 			return
 		}
 	}
-	// The PC/H5 web scheme needs the browser-collected MetaInfo to return a
-	// CertifyUrl; missing device info cannot be compensated server-side.
-	if req.MetaInfo == "" {
-		common.ApiErrorT(c, "Device information is missing, please refresh the page and try again")
+
+	// Pre-check identity uniqueness before calling the provider: a doomed
+	// verification would otherwise consume a billed face-scan session only
+	// to be rejected at settlement time. The storage-level check in
+	// storeVerificationRecord remains the concurrent-request backstop.
+	idNumberHash, err := kyc.HashPII(req.IdNumber)
+	if err != nil {
+		writeKycCryptoError(c, err)
 		return
 	}
-	if len(req.MetaInfo) > 8192 {
-		common.ApiErrorT(c, "Invalid parameters")
+	if taken, terr := model.CountUserVerificationHashTaken("id_number_hash", idNumberHash, userId); terr != nil {
+		common.ApiErrorT(c, "Database error, please contact the administrator")
 		return
+	} else if taken {
+		common.ApiErrorT(c, "This identity is already verified on another account")
+		return
+	}
+	if req.Type == model.VerificationTypeEnterprise {
+		creditCodeHash, herr := kyc.HashPII(req.CreditCode)
+		if herr != nil {
+			writeKycCryptoError(c, herr)
+			return
+		}
+		if taken, terr := model.CountUserVerificationHashTaken("credit_code_hash", creditCodeHash, userId); terr != nil {
+			common.ApiErrorT(c, "Database error, please contact the administrator")
+			return
+		} else if taken {
+			common.ApiErrorT(c, "This company is already verified on another account")
+			return
+		}
 	}
 
 	cfg := kyc.Snapshot()
@@ -97,24 +120,17 @@ func StartVerification(c *gin.Context) {
 		return
 	}
 
-	// Reuse the active session of the same type so re-polling or a page
-	// refresh does not re-initiate and re-bill the provider call.
+	// Reuse the in-flight session of the same type so re-polling, a page
+	// refresh or a regenerated QR does not re-initiate and re-bill the
+	// provider call.
 	if err := model.ExpireStaleVerificationSessions(userId); err != nil {
 		common.ApiErrorT(c, "Database error, please contact the administrator")
 		return
 	}
 	if existing, err := model.GetUserVerificationSession(userId, req.Type); err == nil &&
-		existing.ExpiresAt > common.GetTimestamp() {
-		c.JSON(http.StatusOK, gin.H{
-			"success": true,
-			"message": "",
-			"data": gin.H{
-				"certify_id":  existing.CertifyId,
-				"certify_url": existing.CertifyUrl,
-				"expires_at":  existing.ExpiresAt,
-				"status":      existing.Status,
-			},
-		})
+		existing.ExpiresAt > common.GetTimestamp() &&
+		(existing.Status == model.VerificationSessionCreated || existing.Status == model.VerificationSessionFacePending) {
+		writeVerificationSessionData(c, existing)
 		return
 	}
 
@@ -152,11 +168,11 @@ func StartVerification(c *gin.Context) {
 	}
 
 	initResult, err := provider.Initiate(c.Request.Context(), &kyc.InitRequest{
-		Type:     req.Type,
-		UserId:   userId,
-		RealName: req.RealName,
-		IdNumber: req.IdNumber,
-		MetaInfo: req.MetaInfo,
+		Type:        req.Type,
+		UserId:      userId,
+		RealName:    req.RealName,
+		IdNumber:    req.IdNumber,
+		CallbackUrl: providerCallbackUrl(),
 	})
 	if err != nil {
 		var configErr *kyc.ConfigError
@@ -187,6 +203,10 @@ func StartVerification(c *gin.Context) {
 		return
 	}
 
+	writeVerificationSessionData(c, session)
+}
+
+func writeVerificationSessionData(c *gin.Context, session *model.UserVerificationSession) {
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
 		"message": "",
@@ -197,6 +217,55 @@ func StartVerification(c *gin.Context) {
 			"status":      session.Status,
 		},
 	})
+}
+
+// providerCallbackUrl builds the server-to-server completion notification
+// endpoint from the configured site address. The provider requires an https
+// URL that is reachable from the public internet and pre-checks it (HTTP 401
+// otherwise), so anything else means the callback is omitted and settlement
+// falls back to status polling.
+func providerCallbackUrl() string {
+	address := strings.TrimSpace(system_setting.ServerAddress)
+	if parsed, err := url.Parse(address); err != nil || parsed.Host == "" ||
+		parsed.Scheme != "https" {
+		return ""
+	}
+	return strings.TrimSuffix(address, "/") + "/api/kyc/callback"
+}
+
+// KycProviderCallback receives the provider's completion notification: the
+// Alipay-face scheme calls back with certifyId and passed once the face scan
+// finishes (pass or fail). The certifyId is an unguessable provider-issued
+// capability, which is what authorizes the unauthenticated call. The poll
+// path remains the fallback and settles passes on its own.
+func KycProviderCallback(c *gin.Context) {
+	// The provider retries on non-200 answers; always answer 200.
+	defer c.JSON(http.StatusOK, gin.H{"success": true})
+	if !common.KYCEnabled {
+		return
+	}
+	certifyId := strings.TrimSpace(c.Query("certifyId"))
+	if certifyId == "" {
+		return
+	}
+	session, err := model.GetUserVerificationSessionByCertifyId(certifyId)
+	if err != nil || session.Status != model.VerificationSessionFacePending {
+		return
+	}
+	passed := strings.TrimSpace(c.Query("passed"))
+	if passed == "T" {
+		settleSession(c.Request.Context(), session.UserId, session)
+		return
+	}
+	if passed == "F" {
+		// The provider notifies only on completion, so F here is a real
+		// failure, unlike the poll-query F that also covers "not scanned yet".
+		claimed, err := model.ClaimVerificationSessionForSettlement(session.Id)
+		if err != nil || !claimed {
+			return
+		}
+		_ = model.UpdateUserVerificationSessionStatus(session.Id, model.VerificationSessionFailed, "VERIFICATION_NOT_PASSED")
+	}
 }
 
 // GetVerificationStatus returns the user's verification state and, when a
@@ -385,7 +454,10 @@ func settleSession(ctx context.Context, userId int, session *model.UserVerificat
 		return
 	}
 	if !result.Passed {
-		_ = model.UpdateUserVerificationSessionStatus(session.Id, model.VerificationSessionFailed, result.SubCode)
+		// The Alipay-face query also answers F while the user has not
+		// finished yet, so F is not terminal: the completion callback or the
+		// expiry sweep settles the session. Give it back to the pollers.
+		_ = model.UpdateUserVerificationSessionStatus(session.Id, model.VerificationSessionFacePending, "")
 		return
 	}
 
@@ -409,10 +481,18 @@ func settleSession(ctx context.Context, userId int, session *model.UserVerificat
 
 	if err := storeVerificationRecord(userId, session); err != nil {
 		common.SysError(common.LogText("KYC record store failed for user %d: %v", userId, err))
-		_ = model.UpdateUserVerificationSessionStatus(session.Id, model.VerificationSessionFacePending, "STORE_FAILED")
+		switch {
+		case errors.Is(err, errIdentityTaken):
+			_ = model.UpdateUserVerificationSessionStatus(session.Id, model.VerificationSessionFailed, "IDENTITY_ALREADY_VERIFIED")
+		case errors.Is(err, errCompanyTaken):
+			_ = model.UpdateUserVerificationSessionStatus(session.Id, model.VerificationSessionFailed, "COMPANY_ALREADY_VERIFIED")
+		default:
+			// Database hiccup: give the session back so the next poll retries.
+			_ = model.UpdateUserVerificationSessionStatus(session.Id, model.VerificationSessionFacePending, "STORE_FAILED")
+		}
 		return
 	}
-	_ = model.UpdateUserVerificationSessionStatus(session.Id, model.VerificationSessionPassed, result.SubCode)
+	_ = model.UpdateUserVerificationSessionStatus(session.Id, model.VerificationSessionPassed, "ORDER_SUCCESS")
 	model.SetUserVerifiedCache(userId)
 }
 
@@ -440,6 +520,14 @@ func buildBizCheckRequest(session *model.UserVerificationSession) (*kyc.BizCheck
 		LegalPersonIdNumber: legalPersonId,
 	}, nil
 }
+
+// Deterministic storage conflicts: the face scan passed but the identity is
+// bound to another account. They settle the session as a user-visible
+// failure instead of a retryable store error.
+var (
+	errIdentityTaken = errors.New("this identity is already verified on another account")
+	errCompanyTaken  = errors.New("this company is already verified on another account")
+)
 
 func storeVerificationRecord(userId int, session *model.UserVerificationSession) error {
 	realName, err := kyc.DecryptPII(session.RealName)
@@ -473,13 +561,13 @@ func storeVerificationRecord(userId int, session *model.UserVerificationSession)
 	if taken, err := model.CountUserVerificationHashTaken("id_number_hash", idNumberHash, userId); err != nil {
 		return err
 	} else if taken {
-		return errors.New("this identity is already verified on another account")
+		return errIdentityTaken
 	}
 	if session.Type == model.VerificationTypeEnterprise {
 		if taken, err := model.CountUserVerificationHashTaken("credit_code_hash", creditCodeHash, userId); err != nil {
 			return err
 		} else if taken {
-			return errors.New("this company is already verified on another account")
+			return errCompanyTaken
 		}
 	}
 

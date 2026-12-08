@@ -1,5 +1,8 @@
 {
   "translation": {
+    "360": "360",
+    "1000": "1000",
+    "10000": "10000",
     "SMS code validity (minutes)": "SMSコードの有効期間（分）",
     "How long the SMS verification code stays valid, 1–15 minutes; keep it consistent with the approved template content": "SMS認証コードの有効期間、1〜15分。承認済みテンプレートの内容と一致させてください",
     "Enter your phone number": "電話番号を入力してください",
@@ -36,9 +39,6 @@
     "Please bind a phone number before using this service": "本サービスを使用する前に電話番号を連携してください",
     "Please wait {{seconds}} seconds before requesting another SMS code.": "次のSMSコードを要求するまで {{seconds}} 秒お待ちください。",
     "Require a mainland China phone number with SMS verification for registration and sign-in; accounts without a phone will be asked to bind one": "登録とログインにはSMS認証付きの中国大陸の電話番号が必要です。電話番号のないアカウントは連携を求められます",
-    "360": "360",
-    "1000": "1000",
-    "10000": "10000",
     "_copy": "_copy",
     "，": "、",
     ", and": "、および",
@@ -2093,7 +2093,6 @@
     "Deterministic sampling seed (best-effort)": "可能な限り再現性のあるサンプリングシード",
     "Developer Friendly": "開発者向け",
     "Device Type Preference": "優先デバイスタイプ",
-    "Device information is missing, please refresh the page and try again": "端末情報が取得できませんでした。ページを更新して再試行してください",
     "Dify": "Dify",
     "Dify channels only support chatflow and agent, and agent does not support images": "Dify チャネルは chatflow と agent のみサポートしており、agent は画像をサポートしていません",
     "Digest:": "ダイジェスト：",
@@ -7597,7 +7596,6 @@
     "Verification email sent": "認証メールを送信しました",
     "Verification failed": "認証に失敗しました",
     "Verification failed. Please try again.": "確認に失敗しました。もう一度お試しください。",
-    "Verification result return URL (ReturnUrl)": "認証結果のリターンURL（ReturnUrl）",
     "Verification flow expired": "認証手続きの有効期限が切れました",
     "Verification is not configured properly": "認証が正しく設定されていません",
     "Verification method": "検証方法",
@@ -7957,8 +7955,6 @@
     "Scan with Alipay": "Alipayでスキャン",
     "Scan the QR code with Alipay to complete face verification": "QRコードをAlipayでスキャンし、顔認証を完了してください",
     "Valid for {{time}}": "有効期限まであと {{time}}",
-    "The QR code has expired, please retry": "QRコードの有効期限が切れました。再試行してください",
-    "The URL users are redirected back to after completing face verification, for example https://example.com/verify-identity": "顔認証完了後にユーザーがリダイレクトされるページのURL、例：https://example.com/verify-identity",
     "Open the verification page on this device": "この端末で認証ページを開く",
     "Waiting for the verification result...": "認証結果を待っています...",
     "Verification complete": "認証完了",
@@ -8012,6 +8008,13 @@
     "Aliyun Access Key Secret": "Alibaba Cloud Access Key Secret",
     "The AccessKey ID of a RAM sub-account granted only the Cloudauth permissions.": "Cloudauth 権限のみを付与した RAM サブアカウントの AccessKey ID。",
     "Stored in the system configuration, never displayed in plaintext.": "システム設定に保存され、平文では表示されません。",
-    "Encrypts the stored identity data. Set it once and never change it: switching the key makes previously stored data undecryptable.": "保存された本人確認データを暗号化します。一度設定したら変更しないでください。キーを変更すると既存データを復号できなくなります。"
+    "Encrypts the stored identity data. Set it once and never change it: switching the key makes previously stored data undecryptable.": "保存された本人確認データを暗号化します。一度設定したら変更しないでください。キーを変更すると既存データを復号できなくなります。",
+    "Regenerate QR code": "QRコードを再生成",
+    "Face verification did not pass, please try again": "顔認証に合格しませんでした。もう一度お試しください",
+    "This identity is already verified on another account": "この身分情報は既に別のアカウントで認証済みです",
+    "This company is already verified on another account": "この企業は既に別のアカウントで認証済みです",
+    "I have completed the verification": "認証を完了しました",
+    "No verification result yet, please wait a moment and try again": "まだ結果が確認できません。しばらく待ってからもう一度お試しください",
+    "Save identity verification settings": "身分認証設定を保存"
   }
 }

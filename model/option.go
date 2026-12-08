@@ -63,9 +63,6 @@ func InitOptionMap() {
 	common.OptionMap["KYCEnterpriseEnabled"] = strconv.FormatBool(common.KYCEnterpriseEnabled)
 	common.OptionMap["KYCProvider"] = "aliyun"
 	common.OptionMap["KYCSceneId"] = ""
-	common.OptionMap["KYCProductCode"] = "ID_PRO"
-	common.OptionMap["KYCCertifyUrlType"] = ""
-	common.OptionMap["KYCReturnUrl"] = ""
 	common.OptionMap["KYCBizCheckEnabled"] = "true"
 	common.OptionMap["KYCBizCheckEndpoint"] = ""
 	common.OptionMap["KYCBizCheckAppCode"] = ""
@@ -558,12 +555,6 @@ func updateOptionMap(key string, value string) (err error) {
 	case "KYCProvider":
 		kyc.Set(key, value)
 	case "KYCSceneId":
-		kyc.Set(key, value)
-	case "KYCProductCode":
-		kyc.Set(key, value)
-	case "KYCCertifyUrlType":
-		kyc.Set(key, value)
-	case "KYCReturnUrl":
 		kyc.Set(key, value)
 	case "KYCBizCheckEndpoint":
 		kyc.Set(key, value)

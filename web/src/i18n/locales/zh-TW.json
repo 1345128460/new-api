@@ -1,5 +1,8 @@
 {
   "translation": {
+    "360": "360",
+    "1000": "1000",
+    "10000": "10000",
     "SMS code validity (minutes)": "簡訊驗證碼有效期（分鐘）",
     "How long the SMS verification code stays valid, 1–15 minutes; keep it consistent with the approved template content": "簡訊驗證碼的有效時長，1–15 分鐘；請與已審核的範本內容保持一致",
     "Enter your phone number": "請輸入手機號",
@@ -36,9 +39,6 @@
     "Please bind a phone number before using this service": "請先綁定手機號後再使用本服務",
     "Please wait {{seconds}} seconds before requesting another SMS code.": "請等待 {{seconds}} 秒後再取得簡訊驗證碼。",
     "Require a mainland China phone number with SMS verification for registration and sign-in; accounts without a phone will be asked to bind one": "註冊與登入需使用中國大陸手機號並通過簡訊驗證；未綁定手機號的帳號將被要求先綁定",
-    "360": "360",
-    "1000": "1000",
-    "10000": "10000",
     "_copy": "_複製",
     "，": "，",
     ", and": "，和",
@@ -2093,7 +2093,6 @@
     "Deterministic sampling seed (best-effort)": "盡量保證可復現的採樣種子",
     "Developer Friendly": "開發者友好",
     "Device Type Preference": "設備類型偏好",
-    "Device information is missing, please refresh the page and try again": "設備資訊缺失，請重新整理頁面後重試",
     "Dify": "Dify",
     "Dify channels only support chatflow and agent, and agent does not support images": "Dify 渠道僅支援 chatflow 和 agent，agent 不支援圖像",
     "Digest:": "摘要：",
@@ -7597,7 +7596,6 @@
     "Verification email sent": "驗證郵件已發送",
     "Verification failed": "驗證失敗",
     "Verification failed. Please try again.": "驗證失敗，請重試。",
-    "Verification result return URL (ReturnUrl)": "驗證結果回跳地址（ReturnUrl）",
     "Verification flow expired": "驗證流程已過期",
     "Verification is not configured properly": "驗證未正確設定",
     "Verification method": "驗證方式",
@@ -7957,8 +7955,6 @@
     "Scan with Alipay": "支付寶掃碼認證",
     "Scan the QR code with Alipay to complete face verification": "請使用支付寶掃描二維碼，完成刷臉認證",
     "Valid for {{time}}": "有效期剩餘 {{time}}",
-    "The QR code has expired, please retry": "二維碼已過期，請重新發起認證",
-    "The URL users are redirected back to after completing face verification, for example https://example.com/verify-identity": "完成刷臉後使用者被重新導向回的頁面地址，例如 https://example.com/verify-identity",
     "Open the verification page on this device": "在本裝置上開啟認證頁面",
     "Waiting for the verification result...": "等待認證結果...",
     "Verification complete": "認證完成",
@@ -8012,6 +8008,13 @@
     "Aliyun Access Key Secret": "阿里雲 Access Key Secret",
     "The AccessKey ID of a RAM sub-account granted only the Cloudauth permissions.": "僅授予實人認證（Cloudauth）權限的 RAM 子帳號 AccessKey ID。",
     "Stored in the system configuration, never displayed in plaintext.": "保存在系統配置中，介面不回顯明文。",
-    "Encrypts the stored identity data. Set it once and never change it: switching the key makes previously stored data undecryptable.": "用於加密儲存的實名資訊。請設定後不要更改：更換金鑰將導致已有加密資料無法解密。"
+    "Encrypts the stored identity data. Set it once and never change it: switching the key makes previously stored data undecryptable.": "用於加密儲存的實名資訊。請設定後不要更改：更換金鑰將導致已有加密資料無法解密。",
+    "Regenerate QR code": "重新產生二維碼",
+    "Face verification did not pass, please try again": "人臉驗證未通過，請重試",
+    "This identity is already verified on another account": "該身分證已在其他帳號完成實名認證",
+    "This company is already verified on another account": "該企業已在其他帳號完成認證",
+    "I have completed the verification": "我已完成驗證",
+    "No verification result yet, please wait a moment and try again": "暫未查詢到結果，請稍候再試",
+    "Save identity verification settings": "儲存實名認證設定"
   }
 }

@@ -1,5 +1,8 @@
 {
   "translation": {
+    "360": "360",
+    "1000": "1000",
+    "10000": "10000",
     "SMS code validity (minutes)": "短信验证码有效期（分钟）",
     "How long the SMS verification code stays valid, 1–15 minutes; keep it consistent with the approved template content": "短信验证码的有效时长，1–15 分钟；请与已审批的模板内容保持一致",
     "Enter your phone number": "请输入手机号",
@@ -36,9 +39,6 @@
     "Please bind a phone number before using this service": "请先绑定手机号后再使用本服务",
     "Please wait {{seconds}} seconds before requesting another SMS code.": "请等待 {{seconds}} 秒后再获取短信验证码。",
     "Require a mainland China phone number with SMS verification for registration and sign-in; accounts without a phone will be asked to bind one": "注册与登录需使用中国大陆手机号并通过短信验证；未绑定手机号的账号将被要求先绑定",
-    "360": "360",
-    "1000": "1000",
-    "10000": "10000",
     "_copy": "_复制",
     "，": "，",
     ", and": "，和",
@@ -2093,7 +2093,6 @@
     "Deterministic sampling seed (best-effort)": "尽量保证可复现的采样种子",
     "Developer Friendly": "开发者友好",
     "Device Type Preference": "设备类型偏好",
-    "Device information is missing, please refresh the page and try again": "设备信息缺失，请刷新页面后重试",
     "Dify": "Dify",
     "Dify channels only support chatflow and agent, and agent does not support images": "Dify 渠道仅支持 chatflow 和 agent，agent 不支持图像",
     "Digest:": "摘要：",
@@ -7597,7 +7596,6 @@
     "Verification email sent": "验证邮件已发送",
     "Verification failed": "验证失败",
     "Verification failed. Please try again.": "验证失败，请重试。",
-    "Verification result return URL (ReturnUrl)": "认证结果回跳地址（ReturnUrl）",
     "Verification flow expired": "验证流程已过期",
     "Verification is not configured properly": "验证未正确配置",
     "Verification method": "验证方式",
@@ -7957,8 +7955,6 @@
     "Scan with Alipay": "支付宝扫码认证",
     "Scan the QR code with Alipay to complete face verification": "请使用支付宝扫描二维码，完成刷脸认证",
     "Valid for {{time}}": "有效期剩余 {{time}}",
-    "The QR code has expired, please retry": "二维码已过期，请重新发起认证",
-    "The URL users are redirected back to after completing face verification, for example https://example.com/verify-identity": "完成刷脸后用户被重定向回的页面地址，例如 https://example.com/verify-identity",
     "Open the verification page on this device": "在本设备上打开认证页面",
     "Waiting for the verification result...": "等待认证结果...",
     "Verification complete": "认证完成",
@@ -8012,6 +8008,13 @@
     "Aliyun Access Key Secret": "阿里云 Access Key Secret",
     "The AccessKey ID of a RAM sub-account granted only the Cloudauth permissions.": "仅授予实人认证（Cloudauth）权限的 RAM 子账号 AccessKey ID。",
     "Stored in the system configuration, never displayed in plaintext.": "保存在系统配置中，界面不回显明文。",
-    "Encrypts the stored identity data. Set it once and never change it: switching the key makes previously stored data undecryptable.": "用于加密存储的实名信息。请设置后不要更改：更换密钥将导致已有加密数据无法解密。"
+    "Encrypts the stored identity data. Set it once and never change it: switching the key makes previously stored data undecryptable.": "用于加密存储的实名信息。请设置后不要更改：更换密钥将导致已有加密数据无法解密。",
+    "Regenerate QR code": "重新生成二维码",
+    "Face verification did not pass, please try again": "人脸验证未通过，请重试",
+    "This identity is already verified on another account": "该身份证已在其他账号完成实名认证",
+    "This company is already verified on another account": "该企业已在其他账号完成认证",
+    "I have completed the verification": "我已完成验证",
+    "No verification result yet, please wait a moment and try again": "暂未查询到结果，请稍候再试",
+    "Save identity verification settings": "保存实名认证设置"
   }
 }

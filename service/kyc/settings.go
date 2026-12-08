@@ -1,11 +1,11 @@
 // Package kyc implements the identity-verification (KYC) domain: PII
-// cryptography, the provider abstraction over Aliyun Cloudauth
-// (financial-grade face verification with an Alipay-scannable H5 URL), and
-// the optional enterprise legal-representative business check.
+// cryptography, the provider abstraction over Aliyun's financial-grade
+// face verification (Alipay-face scheme: the certifyUrl opens directly in
+// Alipay, so a PC shows it as a QR code), and the optional enterprise
+// legal-representative business check.
 package kyc
 
 import (
-	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -15,13 +15,8 @@ import (
 // Config carries every runtime-configurable KYC option. It is a plain value
 // snapshot; the guarded copy lives in settings.
 type Config struct {
-	Provider       string // reserved for future providers; only "aliyun" exists
-	SceneId        int64
-	ProductCode    string
-	CertifyUrlType string
-	// ReturnUrl is the business page the provider redirects back to after
-	// face verification completes; empty means the parameter is omitted.
-	ReturnUrl         string
+	Provider          string // reserved for future providers; only "aliyun" exists
+	SceneId           int64
 	PersonalEnabled   bool
 	EnterpriseEnabled bool
 
@@ -33,13 +28,8 @@ type Config struct {
 
 func defaultConfig() Config {
 	return Config{
-		Provider:        "aliyun",
-		ProductCode:     "ID_PRO",
-		ReturnUrl:       "",
-		PersonalEnabled: true,
-		// CertifyUrlType stays unset by default: PC pages pass WEB, mobile
-		// pages pass H5, and omitted means Aliyun detects the type from
-		// MetaInfo.
+		Provider:          "aliyun",
+		PersonalEnabled:   true,
 		EnterpriseEnabled: false,
 		BizCheckEnabled:   true,
 		MaxAttemptsPerDay: 5,
@@ -69,29 +59,6 @@ func Set(key, value string) {
 	case "KYCSceneId":
 		sceneId, _ := strconv.ParseInt(strings.TrimSpace(value), 10, 64)
 		settings.SceneId = sceneId
-	case "KYCProductCode":
-		value = strings.TrimSpace(value)
-		switch value {
-		case "ID_PRO", "PV_FV", "LR_FR":
-			settings.ProductCode = value
-		default:
-			settings.ProductCode = defaultConfig().ProductCode
-		}
-	case "KYCCertifyUrlType":
-		value = strings.TrimSpace(value)
-		if value == "WEB" || value == "H5" {
-			settings.CertifyUrlType = value
-		} else {
-			settings.CertifyUrlType = ""
-		}
-	case "KYCReturnUrl":
-		value = strings.TrimSpace(value)
-		if parsed, err := url.Parse(value); err == nil && parsed.Host != "" &&
-			(parsed.Scheme == "https" || parsed.Scheme == "http") {
-			settings.ReturnUrl = value
-		} else {
-			settings.ReturnUrl = ""
-		}
 	case "KYCBizCheckEndpoint":
 		settings.BizCheckEndpoint = value
 	case "KYCBizCheckAppCode":

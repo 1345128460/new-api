@@ -45,6 +45,9 @@ func SetApiRouter(router *gin.Engine) {
 		apiRouter.GET("/rankings", middleware.HeaderNavModuleAuth("rankings"), controller.GetRankings)
 		apiRouter.GET("/verification", middleware.EmailVerificationRateLimit(), middleware.TurnstileCheck(), controller.SendEmailVerification)
 		apiRouter.GET("/verification/sms", middleware.SmsVerificationRateLimit(), middleware.TurnstileCheck(), controller.SendSmsVerification)
+		// KYC provider completion callback: the Alipay-face scheme notifies
+		// certifyId and passed here once the face scan finishes.
+		apiRouter.GET("/kyc/callback", middleware.CriticalRateLimit(), middleware.DisableCache(), controller.KycProviderCallback)
 		apiRouter.GET("/reset_password", middleware.CriticalRateLimit(), middleware.TurnstileCheck(), controller.SendPasswordResetEmail)
 		apiRouter.POST("/user/reset", middleware.CriticalRateLimit(), anonymousRequestBodyLimit, controller.ResetPassword)
 		apiRouter.POST("/user/reset_password_sms", middleware.CriticalRateLimit(), anonymousRequestBodyLimit, controller.ResetPasswordSms)

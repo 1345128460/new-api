@@ -1,5 +1,8 @@
 {
   "translation": {
+    "360": "360",
+    "1000": "1000",
+    "10000": "10000",
     "SMS code validity (minutes)": "SMS code validity (minutes)",
     "How long the SMS verification code stays valid, 1–15 minutes; keep it consistent with the approved template content": "How long the SMS verification code stays valid, 1–15 minutes; keep it consistent with the approved template content",
     "Enter your phone number": "Enter your phone number",
@@ -36,9 +39,6 @@
     "Please bind a phone number before using this service": "Please bind a phone number before using this service",
     "Please wait {{seconds}} seconds before requesting another SMS code.": "Please wait {{seconds}} seconds before requesting another SMS code.",
     "Require a mainland China phone number with SMS verification for registration and sign-in; accounts without a phone will be asked to bind one": "Require a mainland China phone number with SMS verification for registration and sign-in; accounts without a phone will be asked to bind one",
-    "360": "360",
-    "1000": "1000",
-    "10000": "10000",
     "_copy": "_copy",
     "，": ", ",
     ", and": ", and",
@@ -2093,7 +2093,6 @@
     "Deterministic sampling seed (best-effort)": "Deterministic sampling seed (best-effort)",
     "Developer Friendly": "Developer Friendly",
     "Device Type Preference": "Device Type Preference",
-    "Device information is missing, please refresh the page and try again": "Device information is missing, please refresh the page and try again",
     "Dify": "Dify",
     "Dify channels only support chatflow and agent, and agent does not support images": "Dify channels only support chatflow and agent, and agent does not support images",
     "Digest:": "Digest:",
@@ -7597,7 +7596,6 @@
     "Verification email sent": "Verification email sent",
     "Verification failed": "Verification failed",
     "Verification failed. Please try again.": "Verification failed. Please try again.",
-    "Verification result return URL (ReturnUrl)": "Verification result return URL (ReturnUrl)",
     "Verification flow expired": "Verification flow expired",
     "Verification is not configured properly": "Verification is not configured properly",
     "Verification method": "Verification method",
@@ -7957,8 +7955,6 @@
     "Scan with Alipay": "Scan with Alipay",
     "Scan the QR code with Alipay to complete face verification": "Scan the QR code with Alipay to complete face verification",
     "Valid for {{time}}": "Valid for {{time}}",
-    "The QR code has expired, please retry": "The QR code has expired, please retry",
-    "The URL users are redirected back to after completing face verification, for example https://example.com/verify-identity": "The URL users are redirected back to after completing face verification, for example https://example.com/verify-identity",
     "Open the verification page on this device": "Open the verification page on this device",
     "Waiting for the verification result...": "Waiting for the verification result...",
     "Verification complete": "Verification complete",
@@ -8012,6 +8008,13 @@
     "Aliyun Access Key Secret": "Aliyun Access Key Secret",
     "The AccessKey ID of a RAM sub-account granted only the Cloudauth permissions.": "The AccessKey ID of a RAM sub-account granted only the Cloudauth permissions.",
     "Stored in the system configuration, never displayed in plaintext.": "Stored in the system configuration, never displayed in plaintext.",
-    "Encrypts the stored identity data. Set it once and never change it: switching the key makes previously stored data undecryptable.": "Encrypts the stored identity data. Set it once and never change it: switching the key makes previously stored data undecryptable."
+    "Encrypts the stored identity data. Set it once and never change it: switching the key makes previously stored data undecryptable.": "Encrypts the stored identity data. Set it once and never change it: switching the key makes previously stored data undecryptable.",
+    "Regenerate QR code": "Regenerate QR code",
+    "Face verification did not pass, please try again": "Face verification did not pass, please try again",
+    "This identity is already verified on another account": "This identity is already verified on another account",
+    "This company is already verified on another account": "This company is already verified on another account",
+    "I have completed the verification": "I have completed the verification",
+    "No verification result yet, please wait a moment and try again": "No verification result yet, please wait a moment and try again",
+    "Save identity verification settings": "Save identity verification settings"
   }
 }

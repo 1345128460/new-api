@@ -1,5 +1,8 @@
 {
   "translation": {
+    "360": "360",
+    "1000": "1000",
+    "10000": "10000",
     "SMS code validity (minutes)": "Validité du code SMS (minutes)",
     "How long the SMS verification code stays valid, 1–15 minutes; keep it consistent with the approved template content": "Durée de validité du code SMS, 1 à 15 minutes ; à garder cohérent avec le contenu du modèle approuvé",
     "Enter your phone number": "Entrez votre numéro de téléphone",
@@ -36,9 +39,6 @@
     "Please bind a phone number before using this service": "Veuillez lier un numéro de téléphone avant d'utiliser ce service",
     "Please wait {{seconds}} seconds before requesting another SMS code.": "Veuillez attendre {{seconds}} secondes avant de demander un autre code SMS.",
     "Require a mainland China phone number with SMS verification for registration and sign-in; accounts without a phone will be asked to bind one": "L'inscription et la connexion nécessitent un numéro de téléphone de Chine continentale avec vérification SMS ; les comptes sans téléphone devront en lier un",
-    "360": "360",
-    "1000": "1000",
-    "10000": "10000",
     "_copy": "_copie",
     "，": ", ",
     ", and": ", et",
@@ -2093,7 +2093,6 @@
     "Deterministic sampling seed (best-effort)": "Graine d'échantillonnage déterministe (meilleur effort)",
     "Developer Friendly": "Convivial pour les développeurs",
     "Device Type Preference": "Préférence de type d'appareil",
-    "Device information is missing, please refresh the page and try again": "Informations sur l'appareil manquantes, veuillez actualiser la page et réessayer",
     "Dify": "Dify",
     "Dify channels only support chatflow and agent, and agent does not support images": "Les canaux Dify ne prennent en charge que les chatflow et les agents, et les agents ne prennent pas en charge les images",
     "Digest:": "Digest :",
@@ -7597,7 +7596,6 @@
     "Verification email sent": "Email de vérification envoyé",
     "Verification failed": "Échec de la vérification",
     "Verification failed. Please try again.": "La vérification a échoué. Réessayez.",
-    "Verification result return URL (ReturnUrl)": "URL de retour du résultat de vérification (ReturnUrl)",
     "Verification flow expired": "Le processus de vérification a expiré",
     "Verification is not configured properly": "La vérification n'est pas configurée correctement",
     "Verification method": "Méthode de vérification",
@@ -7957,8 +7955,6 @@
     "Scan with Alipay": "Scanner avec Alipay",
     "Scan the QR code with Alipay to complete face verification": "Scannez le code QR avec Alipay pour effectuer la reconnaissance faciale",
     "Valid for {{time}}": "Valide encore {{time}}",
-    "The QR code has expired, please retry": "Le code QR a expiré, veuillez réessayer",
-    "The URL users are redirected back to after completing face verification, for example https://example.com/verify-identity": "URL vers laquelle les utilisateurs sont redirigés après la vérification faciale, par exemple https://example.com/verify-identity",
     "Open the verification page on this device": "Ouvrir la page de vérification sur cet appareil",
     "Waiting for the verification result...": "En attente du résultat de la vérification...",
     "Verification complete": "Vérification terminée",
@@ -8012,6 +8008,13 @@
     "Aliyun Access Key Secret": "Aliyun Access Key Secret",
     "The AccessKey ID of a RAM sub-account granted only the Cloudauth permissions.": "L’AccessKey ID d’un sous-compte RAM disposant uniquement des permissions Cloudauth.",
     "Stored in the system configuration, never displayed in plaintext.": "Stocké dans la configuration système, jamais affiché en clair.",
-    "Encrypts the stored identity data. Set it once and never change it: switching the key makes previously stored data undecryptable.": "Chiffre les données d’identité stockées. À définir une seule fois : changer la clé rend les données existantes indéchiffrables."
+    "Encrypts the stored identity data. Set it once and never change it: switching the key makes previously stored data undecryptable.": "Chiffre les données d’identité stockées. À définir une seule fois : changer la clé rend les données existantes indéchiffrables.",
+    "Regenerate QR code": "Régénérer le code QR",
+    "Face verification did not pass, please try again": "La vérification faciale n'a pas réussi, veuillez réessayer",
+    "This identity is already verified on another account": "Cette identité est déjà vérifiée sur un autre compte",
+    "This company is already verified on another account": "Cette entreprise est déjà vérifiée sur un autre compte",
+    "I have completed the verification": "J'ai terminé la vérification",
+    "No verification result yet, please wait a moment and try again": "Aucun résultat pour le moment, veuillez patienter et réessayer",
+    "Save identity verification settings": "Enregistrer les paramètres de vérification d'identité"
   }
 }

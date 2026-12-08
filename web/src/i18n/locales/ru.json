@@ -1,5 +1,8 @@
 {
   "translation": {
+    "360": "360",
+    "1000": "1000",
+    "10000": "10000",
     "SMS code validity (minutes)": "Срок действия SMS-кода (минуты)",
     "How long the SMS verification code stays valid, 1–15 minutes; keep it consistent with the approved template content": "Срок действия SMS-кода, 1–15 минут; должен соответствовать содержанию одобренного шаблона",
     "Enter your phone number": "Введите номер телефона",
@@ -36,9 +39,6 @@
     "Please bind a phone number before using this service": "Привяжите номер телефона перед использованием сервиса",
     "Please wait {{seconds}} seconds before requesting another SMS code.": "Подождите {{seconds}} секунд перед запросом следующего SMS-кода.",
     "Require a mainland China phone number with SMS verification for registration and sign-in; accounts without a phone will be asked to bind one": "Для регистрации и входа требуется номер телефона материкового Китая с SMS-подтверждением; аккаунтам без телефона будет предложено привязать его",
-    "360": "360",
-    "1000": "1000",
-    "10000": "10000",
     "_copy": "_копировать",
     "，": ", ",
     ", and": ", и",
@@ -2093,7 +2093,6 @@
     "Deterministic sampling seed (best-effort)": "Сид детерминированного сэмплирования (по возможности)",
     "Developer Friendly": "Удобно для разработчиков",
     "Device Type Preference": "Предпочтения типа устройства",
-    "Device information is missing, please refresh the page and try again": "Отсутствуют данные устройства, обновите страницу и попробуйте снова",
     "Dify": "Dify",
     "Dify channels only support chatflow and agent, and agent does not support images": "Каналы Dify поддерживают только chatflow и agent, а agent не поддерживает изображения",
     "Digest:": "Дайджест:",
@@ -7597,7 +7596,6 @@
     "Verification email sent": "Письмо для подтверждения отправлено",
     "Verification failed": "Подтверждение не удалось",
     "Verification failed. Please try again.": "Подтверждение не удалось. Повторите попытку.",
-    "Verification result return URL (ReturnUrl)": "URL возврата результата проверки (ReturnUrl)",
     "Verification flow expired": "Процесс проверки истёк",
     "Verification is not configured properly": "Подтверждение настроено неправильно",
     "Verification method": "Метод верификации",
@@ -7957,8 +7955,6 @@
     "Scan with Alipay": "Сканирование через Alipay",
     "Scan the QR code with Alipay to complete face verification": "Отсканируйте QR-код через Alipay, чтобы пройти проверку по лицу",
     "Valid for {{time}}": "Действительно ещё {{time}}",
-    "The QR code has expired, please retry": "Срок действия QR-кода истёк, повторите попытку",
-    "The URL users are redirected back to after completing face verification, for example https://example.com/verify-identity": "URL, на который пользователи перенаправляются после проверки лица, например https://example.com/verify-identity",
     "Open the verification page on this device": "Открыть страницу проверки на этом устройстве",
     "Waiting for the verification result...": "Ожидание результата проверки...",
     "Verification complete": "Проверка завершена",
@@ -8012,6 +8008,13 @@
     "Aliyun Access Key Secret": "Aliyun Access Key Secret",
     "The AccessKey ID of a RAM sub-account granted only the Cloudauth permissions.": "AccessKey ID RAM-подаккаунта только с разрешениями Cloudauth.",
     "Stored in the system configuration, never displayed in plaintext.": "Хранится в конфигурации системы, открыто не отображается.",
-    "Encrypts the stored identity data. Set it once and never change it: switching the key makes previously stored data undecryptable.": "Шифрует сохранённые данные личности. Установите один раз и не меняйте: смена ключа делает существующие данные недешифрируемыми."
+    "Encrypts the stored identity data. Set it once and never change it: switching the key makes previously stored data undecryptable.": "Шифрует сохранённые данные личности. Установите один раз и не меняйте: смена ключа делает существующие данные недешифрируемыми.",
+    "Regenerate QR code": "Сгенерировать QR-код заново",
+    "Face verification did not pass, please try again": "Проверка лица не пройдена, попробуйте ещё раз",
+    "This identity is already verified on another account": "Эти личные данные уже подтверждены в другом аккаунте",
+    "This company is already verified on another account": "Эта компания уже подтверждена в другом аккаунте",
+    "I have completed the verification": "Я завершил проверку",
+    "No verification result yet, please wait a moment and try again": "Результат пока не получен, подождите и попробуйте снова",
+    "Save identity verification settings": "Сохранить настройки проверки личности"
   }
 }

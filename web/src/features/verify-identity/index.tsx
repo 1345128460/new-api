@@ -17,6 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useNavigate } from '@tanstack/react-router'
+import { QRCodeSVG } from 'qrcode.react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -51,50 +52,46 @@ import {
   type VerificationType,
 } from './api'
 
-declare global {
-  interface Window {
-    getMetaInfo?: () => unknown
-  }
+function formatCountdown(seconds: number): string {
+  const minutes = Math.floor(seconds / 60)
+  const rest = seconds % 60
+  return `${minutes}:${String(rest).padStart(2, '0')}`
 }
-
-// Aliyun's verification trigger script injects window.getMetaInfo(); the
-// PC/H5 web scheme refuses to return a CertifyUrl without the MetaInfo it
-// produces, so it must be collected on the page in real time.
-const META_INFO_SCRIPT_URL =
-  'https://o.alicdn.com/yd-cloudauth/cloudauth-cdn/jsvm_all.js'
-let metaInfoScriptPromise: Promise<void> | null = null
-
-function loadMetaInfoScript(): Promise<void> {
-  if (window.getMetaInfo) return Promise.resolve()
-  metaInfoScriptPromise ??= new Promise<void>((resolve, reject) => {
-    const script = document.createElement('script')
-    script.src = META_INFO_SCRIPT_URL
-    script.async = true
-    script.addEventListener('load', () => resolve())
-    script.addEventListener('error', () => {
-      metaInfoScriptPromise = null
-      reject(new Error('Failed to load the verification device script'))
-    })
-    document.head.appendChild(script)
-  })
-  return metaInfoScriptPromise
-}
-
-type Phase = 'loading' | 'form' | 'verifying' | 'success'
 
 const POLL_INTERVAL_MS = 5000
 
-const SESSION_TERMINAL_STATUSES = new Set([5, 6]) // failed / expired
+// Session statuses: 4 passed, 5 failed, 6 expired.
+const SESSION_TERMINAL_STATUSES = new Set([5, 6])
+
+// Mobile devices jump straight into the Alipay app; desktops show the
+// certifyUrl as a QR code for the Alipay scanner.
+const isMobileDevice =
+  /android|iphone|ipod|ipad|mobile/i.test(navigator.userAgent)
 
 export function VerifyIdentity() {
+  return <DashboardVerificationFlow />
+}
+
+function DashboardVerificationFlow() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const setUser = useAuthStore((state) => state.auth.setUser)
 
-  const [phase, setPhase] = useState<Phase>('loading')
+  const [phase, setPhase] = useState<
+    'loading' | 'form' | 'qrcode' | 'verifying' | 'success'
+  >('loading')
   const [status, setStatus] = useState<VerificationStatusData | null>(null)
   const [errorMessage, setErrorMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
+
+  const [verifyType, setVerifyType] = useState<VerificationType>('personal')
+  const [qrUrl, setQrUrl] = useState('')
+  const [qrExpiresAt, setQrExpiresAt] = useState(0)
+  const [qrRemaining, setQrRemaining] = useState(0)
+  const [checking, setChecking] = useState(false)
+  const [manualHint, setManualHint] = useState(false)
+
+  const checkingRef = useRef(false)
 
   const [idType, setIdType] = useState('idcard')
   const [personalName, setPersonalName] = useState('')
@@ -144,26 +141,67 @@ export function VerifyIdentity() {
 
   const backToForm = useCallback(() => {
     if (pollRef.current) clearInterval(pollRef.current)
+    setQrUrl('')
+    setQrExpiresAt(0)
+    setManualHint(false)
     setPhase('form')
   }, [])
 
-  const pollStatus = useCallback(async () => {
+  // Returns true when the status call reached a settled outcome (verified or
+  // a terminal session); false means "still in flight" or a transient error.
+  const pollStatus = useCallback(async (): Promise<boolean> => {
     try {
       const data = await getVerificationStatus()
-      if (!mountedRef.current) return
+      if (!mountedRef.current) return false
       if (data.verified) {
         void finishVerified()
-        return
+        return true
       }
       const session = data.session
-      if (!session || SESSION_TERMINAL_STATUSES.has(session.status)) {
+      // The provider session may not be visible on the first ticks; keep
+      // polling and only leave on a terminal status.
+      if (!session) return false
+      if (SESSION_TERMINAL_STATUSES.has(session.status)) {
         backToForm()
-        if (session?.fail_reason) setErrorMessage(session.fail_reason)
+        if (session.fail_reason) setErrorMessage(session.fail_reason)
+        return true
       }
+      return false
     } catch {
       // transient polling errors are ignored; the next tick retries
+      return false
     }
   }, [backToForm, finishVerified])
+
+  // Manual status check for the "I have completed the verification" button:
+  // covers the moment right after the face scan and the poll suspension of
+  // backgrounded mobile pages.
+  const manualCheck = useCallback(async () => {
+    if (checkingRef.current) return
+    checkingRef.current = true
+    setChecking(true)
+    const settled = await pollStatus()
+    if (!mountedRef.current) return
+    checkingRef.current = false
+    setChecking(false)
+    if (!settled) {
+      setManualHint(true)
+      setTimeout(() => {
+        if (mountedRef.current) setManualHint(false)
+      }, 4000)
+    }
+  }, [pollStatus])
+
+  // Browsers suspend timers in background pages; refresh immediately when
+  // the user comes back from Alipay.
+  useEffect(() => {
+    if (phase !== 'qrcode' && phase !== 'verifying') return
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void pollStatus()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [phase, pollStatus])
 
   const beginPolling = useCallback(() => {
     if (pollRef.current) clearInterval(pollRef.current)
@@ -189,7 +227,15 @@ export function VerifyIdentity() {
           active.expires_at &&
           active.expires_at > Date.now() / 1000
         ) {
-          setPhase('verifying')
+          // Resume an in-flight session: desktops re-show the QR code,
+          // mobiles keep waiting for the Alipay result.
+          if (!isMobileDevice && active.certify_url) {
+            setQrUrl(active.certify_url)
+            setQrExpiresAt(active.expires_at)
+            setPhase('qrcode')
+          } else {
+            setPhase('verifying')
+          }
           beginPolling()
           return
         }
@@ -202,49 +248,69 @@ export function VerifyIdentity() {
     })()
   }, [beginPolling, finishVerified])
 
-  const submit = useCallback(
-    async (type: VerificationType) => {
-      setSubmitting(true)
-      setErrorMessage('')
-      try {
-        await loadMetaInfoScript()
-        // The script's getMetaInfo() returns an object (deviceType/ua/
-        // bioMetaInfo/...), while the provider MetaInfo parameter is a JSON
-        // string; serialize it so the backend can pass it through unchanged.
-        const rawMetaInfo = window.getMetaInfo?.()
-        let metaInfo = ''
-        if (typeof rawMetaInfo === 'string') {
-          metaInfo = rawMetaInfo
-        } else if (rawMetaInfo) {
-          metaInfo = JSON.stringify(rawMetaInfo)
-        }
-        if (!metaInfo) {
-          setErrorMessage(
-            t('Device information is missing, please refresh the page and try again')
-          )
-          setSubmitting(false)
-          return
-        }
-        const data = await startVerification({
-          type,
-          real_name: type === 'personal' ? personalName : enterpriseName,
-          id_number: type === 'personal' ? personalIdNumber : enterpriseIdNumber,
-          ...(type === 'enterprise'
-            ? { company_name: companyName, credit_code: creditCode }
-            : {}),
-          meta_info: metaInfo,
-        })
-        // Aliyun web flow: load the CertifyUrl in this browser to start face
-        // verification. Keep the spinner while the browser navigates away;
-        // the provider redirects back to the configured ReturnUrl afterwards.
-        window.location.href = data.certify_url
-      } catch (error) {
-        setErrorMessage(getServerErrorMessage(error, 'Verification request failed'))
-        setSubmitting(false)
-      }
-    },
-    [companyName, creditCode, enterpriseIdNumber, enterpriseName, personalIdNumber, personalName, t]
-  )
+  // QR countdown; the certifyUrl behind it is short-lived.
+  useEffect(() => {
+    if (phase !== 'qrcode' || !qrExpiresAt) return
+    const tick = () => {
+      const left = Math.max(0, Math.round(qrExpiresAt - Date.now() / 1000))
+      setQrRemaining(left)
+    }
+    tick()
+    const timer = setInterval(tick, 1000)
+    return () => clearInterval(timer)
+  }, [phase, qrExpiresAt])
+
+  const identityInput = (type: VerificationType) => ({
+    type,
+    real_name: type === 'personal' ? personalName : enterpriseName,
+    id_number: type === 'personal' ? personalIdNumber : enterpriseIdNumber,
+    ...(type === 'enterprise'
+      ? { company_name: companyName, credit_code: creditCode }
+      : {}),
+  })
+
+  // Mobile: hand the certifyUrl to the Alipay app, which opens face
+  // verification directly. When Alipay is missing the page stays put and
+  // the status polling keeps running.
+  const startDirect = async (type: VerificationType) => {
+    setSubmitting(true)
+    setErrorMessage('')
+    try {
+      const data = await startVerification(identityInput(type))
+      setVerifyType(type)
+      window.location.href = `alipays://platformapi/startapp?appId=20000067&url=${encodeURIComponent(data.certify_url)}`
+      setSubmitting(false)
+      setPhase('verifying')
+      beginPolling()
+    } catch (error) {
+      setErrorMessage(getServerErrorMessage(error, 'Verification request failed'))
+      setSubmitting(false)
+    }
+  }
+
+  // Desktop: show the certifyUrl as a QR code for the Alipay scanner; the
+  // scanning phone goes straight into face verification in Alipay.
+  const startQr = async (type: VerificationType) => {
+    setSubmitting(true)
+    setErrorMessage('')
+    try {
+      const data = await startVerification(identityInput(type))
+      if (!mountedRef.current) return
+      setVerifyType(type)
+      setQrUrl(data.certify_url)
+      setQrExpiresAt(data.expires_at)
+      setPhase('qrcode')
+      beginPolling()
+    } catch (error) {
+      setErrorMessage(getServerErrorMessage(error, 'Verification request failed'))
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const submit = (type: VerificationType) => {
+    void (isMobileDevice ? startDirect(type) : startQr(type))
+  }
 
   if (phase === 'loading') {
     return (
@@ -267,18 +333,45 @@ export function VerifyIdentity() {
     )
   }
 
-  if (phase === 'verifying') {
+  if (phase === 'verifying' || phase === 'qrcode') {
     return (
       <div className='flex min-h-[60vh] items-center justify-center px-4'>
         <Card className='w-full max-w-md'>
           <CardHeader className='text-center'>
-            <CardTitle>{t('Identity Verification')}</CardTitle>
+            <CardTitle>{t('Scan with Alipay')}</CardTitle>
             <CardDescription>
-              {t('Waiting for the verification result...')}
+              {t('Scan the QR code with Alipay to complete face verification')}
             </CardDescription>
           </CardHeader>
           <CardContent className='flex flex-col items-center gap-4'>
-            <Spinner className='size-6' />
+            {phase === 'qrcode' && qrUrl ? (
+              <div className='rounded-lg bg-white p-4'>
+                <QRCodeSVG value={qrUrl} size={200} />
+              </div>
+            ) : null}
+            {phase === 'qrcode' && qrRemaining === 0 ? (
+              <Button variant='outline' onClick={() => void startQr(verifyType)}>
+                {t('Regenerate QR code')}
+              </Button>
+            ) : null}
+            {phase === 'qrcode' && qrRemaining > 0 ? (
+              <div className='text-muted-foreground text-sm'>
+                {t('Valid for {{time}}', { time: formatCountdown(qrRemaining) })}
+              </div>
+            ) : null}
+            <div className='flex items-center gap-2 text-sm'>
+              <Spinner className='size-4' />
+              <span>{t('Waiting for the verification result...')}</span>
+            </div>
+            {manualHint ? (
+              <div className='text-muted-foreground text-xs'>
+                {t('No verification result yet, please wait a moment and try again')}
+              </div>
+            ) : null}
+            <Button variant='outline' disabled={checking} onClick={() => void manualCheck()}>
+              {checking ? <Spinner className='size-4' /> : null}
+              {t('I have completed the verification')}
+            </Button>
             <Button variant='outline' onClick={backToForm}>
               {t('Back')}
             </Button>
@@ -326,7 +419,18 @@ export function VerifyIdentity() {
               <TabsContent value='personal' className='mt-4 space-y-4'>
                 <div className='space-y-2'>
                   <Label>{t('ID type')}</Label>
-                  <Select value={idType} onValueChange={setIdType}>
+                  <Select
+                    items={[
+                      { value: 'idcard', label: t('Resident ID card') },
+                      { value: 'passport', label: t('Passport (not supported yet)') },
+                      {
+                        value: 'hmt',
+                        label: t('Hong Kong/Macao/Taiwan ID (not supported yet)'),
+                      },
+                    ]}
+                    value={idType}
+                    onValueChange={setIdType}
+                  >
                     <SelectTrigger className='w-full'>
                       <SelectValue />
                     </SelectTrigger>
@@ -366,7 +470,7 @@ export function VerifyIdentity() {
                 <Button
                   className='w-full'
                   disabled={submitting || !personalName || !personalIdNumber}
-                  onClick={() => void submit('personal')}
+                  onClick={() => submit('personal')}
                 >
                   {submitting ? <Spinner className='size-4' /> : null}
                   {t('Start verification')}
@@ -432,7 +536,7 @@ export function VerifyIdentity() {
                     !enterpriseName ||
                     !enterpriseIdNumber
                   }
-                  onClick={() => void submit('enterprise')}
+                  onClick={() => submit('enterprise')}
                 >
                   {submitting ? <Spinner className='size-4' /> : null}
                   {t('Start verification')}
