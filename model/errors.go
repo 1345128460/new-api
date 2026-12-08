@@ -14,6 +14,9 @@ var (
 	ErrEmailAlreadyTaken    = errors.New("email already taken")
 	ErrEmailNotFound        = errors.New("email not found")
 	ErrEmailAmbiguous       = errors.New("email matches multiple users")
+	ErrPhoneAlreadyTaken    = errors.New("phone already taken")
+	ErrPhoneNotFound        = errors.New("phone not found")
+	ErrPhoneInvalid         = errors.New("invalid mainland China phone number")
 )
 
 // Token auth errors

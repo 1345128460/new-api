@@ -90,6 +90,7 @@ func PostSetup(c *gin.Context) {
 		rootUser := model.User{
 			Username:    req.Username,
 			Password:    hashedPassword,
+			Phone:       common.RootUserPhone,
 			Role:        common.RoleRootUser,
 			Status:      common.UserStatusEnabled,
 			DisplayName: "Root User",

@@ -39,11 +39,12 @@ import {
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { login, wechatLoginByCode } from '@/features/auth/api'
+import { login, loginSms, wechatLoginByCode } from '@/features/auth/api'
 import { LegalConsent } from '@/features/auth/components/legal-consent'
 import { OAuthProviders } from '@/features/auth/components/oauth-providers'
-import { loginFormSchema } from '@/features/auth/constants'
+import { loginFormSchema, PHONE_REGEX } from '@/features/auth/constants'
 import { useAuthRedirect } from '@/features/auth/hooks/use-auth-redirect'
+import { useSmsVerification } from '@/features/auth/hooks/use-sms-verification'
 import { useTurnstile } from '@/features/auth/hooks/use-turnstile'
 import { beginPasskeyLogin, finishPasskeyLogin } from '@/features/auth/passkey'
 import {
@@ -58,6 +59,7 @@ import { handleServerError } from '@/lib/handle-server-error'
 import { isPasskeySupported as detectPasskeySupport } from '@/lib/passkey'
 import { AuthOperationError } from '@/lib/secure-verification'
 import { createServerError } from '@/lib/server-error-message'
+import { getAffiliateCode } from '@/features/auth/lib/storage'
 import { cn } from '@/lib/utils'
 
 export function UserAuthForm({
@@ -95,6 +97,12 @@ export function UserAuthForm({
     (status?.password_login_encryption_enabled ??
       status?.data?.password_login_encryption_enabled ??
       false) === true
+  const smsLoginEnabled = Boolean(
+    status?.sms_verification ?? status?.data?.sms_verification
+  )
+  const [loginMode, setLoginMode] = useState<'password' | 'sms'>('password')
+  const [smsPhone, setSmsPhone] = useState('')
+  const [smsCode, setSmsCode] = useState('')
   const {
     isTurnstileEnabled,
     turnstileSiteKey,
@@ -103,6 +111,15 @@ export function UserAuthForm({
     validateTurnstile,
   } = useTurnstile()
   const { handleLoginResult } = useAuthRedirect()
+  const {
+    isSending: isSendingSmsCode,
+    secondsLeft: smsSecondsLeft,
+    isActive: isSmsCodeActive,
+    sendCode: sendSmsVerificationCode,
+  } = useSmsVerification({
+    turnstileToken,
+    validateTurnstile,
+  })
 
   const hasUserAgreement = Boolean(status?.user_agreement_enabled)
   const hasPrivacyPolicy = Boolean(status?.privacy_policy_enabled)
@@ -112,6 +129,7 @@ export function UserAuthForm({
     !passkeySupported ||
     (requiresLegalConsent && !agreedToLegal)
   const hasWeChatLogin = Boolean(status?.wechat_login)
+  const turnstileReady = !isTurnstileEnabled || Boolean(turnstileToken)
   const hasOAuthLogin = Boolean(
     status?.github_oauth ||
     status?.discord_oauth ||
@@ -184,6 +202,61 @@ export function UserAuthForm({
 
       if (res.success) {
         form.setValue('password', '')
+        if (await handleLoginResult(res.data, redirectTo)) {
+          toast.success(t('Welcome back!'))
+        }
+      } else {
+        handleServerError(createServerError(res, loginFailedMessage))
+      }
+    } catch (error: unknown) {
+      handleServerError(AuthOperationError.from(error, loginFailedMessage))
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  async function handleSendSmsLoginCode() {
+    if (!PHONE_REGEX.test(smsPhone)) {
+      toast.error(t('Please enter a valid mainland China phone number'))
+      return
+    }
+    if (await sendSmsVerificationCode(smsPhone, 'login')) {
+      setTurnstileToken('')
+      setTurnstileWidgetKey((current) => current + 1)
+    }
+  }
+
+  async function handleSmsLogin() {
+    if (requiresLegalConsent && !agreedToLegal) {
+      toast.error(legalConsentErrorMessage)
+      return
+    }
+    if (!PHONE_REGEX.test(smsPhone)) {
+      toast.error(t('Please enter a valid mainland China phone number'))
+      return
+    }
+    if (!/^\d{6}$/.test(smsCode)) {
+      toast.error(t('Please enter the verification code'))
+      return
+    }
+    if (!validateTurnstile()) return
+
+    const submittedTurnstileToken = turnstileToken
+    if (isTurnstileEnabled) {
+      setTurnstileToken('')
+      setTurnstileWidgetKey((current) => current + 1)
+    }
+
+    setIsLoading(true)
+    try {
+      const res = await loginSms({
+        phone: smsPhone,
+        code: smsCode,
+        aff: getAffiliateCode(),
+        turnstile: submittedTurnstileToken,
+      })
+      if (res.success) {
+        setSmsCode('')
         if (await handleLoginResult(res.data, redirectTo)) {
           toast.success(t('Welcome back!'))
         }
@@ -351,7 +424,30 @@ export function UserAuthForm({
       >
         {hasAlternativeLogin && alternativeLoginMethods}
 
-        {passwordLoginEnabled && (
+        {passwordLoginEnabled && smsLoginEnabled && (
+          <div className='flex gap-1 rounded-lg bg-muted p-1'>
+            <Button
+              type='button'
+              variant={loginMode === 'password' ? 'outline' : 'ghost'}
+              size='sm'
+              className='flex-1'
+              onClick={() => setLoginMode('password')}
+            >
+              {t('Password login')}
+            </Button>
+            <Button
+              type='button'
+              variant={loginMode === 'sms' ? 'outline' : 'ghost'}
+              size='sm'
+              className='flex-1'
+              onClick={() => setLoginMode('sms')}
+            >
+              {t('SMS code login')}
+            </Button>
+          </div>
+        )}
+
+        {passwordLoginEnabled && loginMode === 'password' && (
           <>
             {/* Username Field */}
             <FormField
@@ -404,19 +500,82 @@ export function UserAuthForm({
               {isLoading ? <Loader2 className='animate-spin' /> : <LogIn />}
               {t('Sign in')}
             </Button>
+          </>
+        )}
 
-            {/* Turnstile */}
-            {isTurnstileEnabled && (
-              <div className='mt-2'>
-                <Turnstile
-                  key={turnstileWidgetKey}
-                  siteKey={turnstileSiteKey}
-                  onVerify={setTurnstileToken}
-                  onExpire={() => setTurnstileToken('')}
+        {passwordLoginEnabled && smsLoginEnabled && loginMode === 'sms' && (
+          <>
+            {/* Phone Field */}
+            <FormItem>
+              <FormLabel>{t('Phone number')}</FormLabel>
+              <FormControl>
+                <Input
+                  placeholder={t('Enter your phone number')}
+                  type='tel'
+                  inputMode='numeric'
+                  autoComplete='tel'
+                  value={smsPhone}
+                  onChange={(e) => setSmsPhone(e.target.value)}
+                />
+              </FormControl>
+            </FormItem>
+
+            {/* SMS Code Field */}
+            <div className='flex items-end gap-2'>
+              <div className='flex-1'>
+                <Input
+                  placeholder={t('SMS verification code')}
+                  inputMode='numeric'
+                  maxLength={6}
+                  autoComplete='one-time-code'
+                  value={smsCode}
+                  onChange={(e) => setSmsCode(e.target.value)}
                 />
               </div>
-            )}
+              <Button
+                variant='outline'
+                type='button'
+                disabled={
+                  isLoading ||
+                  isSendingSmsCode ||
+                  isSmsCodeActive ||
+                  !smsPhone ||
+                  !turnstileReady
+                }
+                onClick={handleSendSmsLoginCode}
+              >
+                {isSendingSmsCode ? (
+                  <Loader2 className='h-4 w-4 animate-spin' />
+                ) : null}
+                {isSmsCodeActive
+                  ? t('Resend ({{seconds}}s)', { seconds: smsSecondsLeft })
+                  : t('Send code')}
+              </Button>
+            </div>
+
+            {/* Submit Button */}
+            <Button
+              type='button'
+              className='mt-2 w-full justify-center gap-2'
+              disabled={isLoading}
+              onClick={handleSmsLogin}
+            >
+              {isLoading ? <Loader2 className='animate-spin' /> : <LogIn />}
+              {t('Sign in')}
+            </Button>
           </>
+        )}
+
+        {/* Turnstile */}
+        {isTurnstileEnabled && (
+          <div className='mt-2'>
+            <Turnstile
+              key={turnstileWidgetKey}
+              siteKey={turnstileSiteKey}
+              onVerify={setTurnstileToken}
+              onExpire={() => setTurnstileToken('')}
+            />
+          </div>
         )}
 
         <LegalConsent

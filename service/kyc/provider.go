@@ -35,6 +35,10 @@ type InitRequest struct {
 	UserId   int
 	RealName string
 	IdNumber string
+	// MetaInfo carries the browser environment params collected by the
+	// verification page via window.getMetaInfo(). The PC/H5 web scheme does
+	// not return a CertifyUrl without it.
+	MetaInfo string
 }
 
 type InitResult struct {
@@ -135,30 +139,49 @@ func (p *aliyunProvider) Initiate(ctx context.Context, req *InitRequest) (*InitR
 		return nil, err
 	}
 	outerOrderNo := fmt.Sprintf("NAPI%s%d%d", req.Type, time.Now().UnixMilli(), req.UserId)
+	// The PC/H5 web scheme requires the browser-collected MetaInfo: without
+	// it Aliyun returns Code=200 but no CertifyUrl.
+	if req.MetaInfo == "" {
+		return nil, fmt.Errorf("MetaInfo is required: the verification page must pass the browser environment params")
+	}
 	request := &cloudauth.InitFaceVerifyRequest{
-		SceneId:        dara.Int64(cfg.SceneId),
-		OuterOrderNo:   dara.String(outerOrderNo),
-		ProductCode:    dara.String(cfg.ProductCode),
-		CertType:       dara.String("IDENTITY_CARD"),
-		CertName:       dara.String(req.RealName),
-		CertNo:         dara.String(req.IdNumber),
-		CertifyUrlType: dara.String(cfg.CertifyUrlType),
+		SceneId:      dara.Int64(cfg.SceneId),
+		OuterOrderNo: dara.String(outerOrderNo),
+		ProductCode:  dara.String(cfg.ProductCode),
+		CertType:     dara.String("IDENTITY_CARD"),
+		CertName:     dara.String(req.RealName),
+		CertNo:       dara.String(req.IdNumber),
+		MetaInfo:     dara.String(req.MetaInfo),
+	}
+	// CertifyUrlType is optional: PC pages pass WEB and mobile pages pass H5;
+	// when omitted, Aliyun detects the device type from MetaInfo.
+	if cfg.CertifyUrlType != "" {
+		request.CertifyUrlType = dara.String(cfg.CertifyUrlType)
+	}
+	// ReturnUrl sends the user back to the configured page after face scan.
+	if cfg.ReturnUrl != "" {
+		request.ReturnUrl = dara.String(cfg.ReturnUrl)
 	}
 	response, err := client.InitFaceVerifyWithOptions(request, runtimeOptions(ctx))
 	if err != nil {
 		return nil, err
 	}
+	if response == nil || response.Body == nil {
+		return nil, fmt.Errorf("InitFaceVerify failed: empty response body")
+	}
 	body := response.Body
-	if body == nil || body.Code == nil || *body.Code != "200" {
+	if body.Code == nil || *body.Code != "200" {
 		message := "unknown provider error"
-		if body != nil && body.Message != nil {
+		if body.Message != nil {
 			message = *body.Message
 		}
-		return nil, fmt.Errorf("InitFaceVerify failed: %s", message)
+		return nil, fmt.Errorf("InitFaceVerify failed (Code=%s, RequestId=%s): %s",
+			deref(body.Code), deref(body.RequestId), message)
 	}
 	result := body.ResultObject
 	if result == nil || result.CertifyId == nil || result.CertifyUrl == nil {
-		return nil, fmt.Errorf("InitFaceVerify returned no CertifyUrl")
+		return nil, fmt.Errorf("InitFaceVerify returned no CertifyUrl (RequestId=%s, has CertifyId=%t)",
+			deref(body.RequestId), result != nil && result.CertifyId != nil)
 	}
 	return &InitResult{
 		CertifyId:  *result.CertifyId,

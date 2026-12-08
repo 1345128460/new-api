@@ -5,6 +5,7 @@
 package kyc
 
 import (
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -14,10 +15,13 @@ import (
 // Config carries every runtime-configurable KYC option. It is a plain value
 // snapshot; the guarded copy lives in settings.
 type Config struct {
-	Provider          string // reserved for future providers; only "aliyun" exists
-	SceneId           int64
-	ProductCode       string
-	CertifyUrlType    string
+	Provider       string // reserved for future providers; only "aliyun" exists
+	SceneId        int64
+	ProductCode    string
+	CertifyUrlType string
+	// ReturnUrl is the business page the provider redirects back to after
+	// face verification completes; empty means the parameter is omitted.
+	ReturnUrl         string
 	PersonalEnabled   bool
 	EnterpriseEnabled bool
 
@@ -29,10 +33,13 @@ type Config struct {
 
 func defaultConfig() Config {
 	return Config{
-		Provider:          "aliyun",
-		ProductCode:       "ALIYUN",
-		CertifyUrlType:    "HTTPS",
-		PersonalEnabled:   true,
+		Provider:        "aliyun",
+		ProductCode:     "ID_PRO",
+		ReturnUrl:       "",
+		PersonalEnabled: true,
+		// CertifyUrlType stays unset by default: PC pages pass WEB, mobile
+		// pages pass H5, and omitted means Aliyun detects the type from
+		// MetaInfo.
 		EnterpriseEnabled: false,
 		BizCheckEnabled:   true,
 		MaxAttemptsPerDay: 5,
@@ -63,9 +70,28 @@ func Set(key, value string) {
 		sceneId, _ := strconv.ParseInt(strings.TrimSpace(value), 10, 64)
 		settings.SceneId = sceneId
 	case "KYCProductCode":
-		settings.ProductCode = value
+		value = strings.TrimSpace(value)
+		switch value {
+		case "ID_PRO", "PV_FV", "LR_FR":
+			settings.ProductCode = value
+		default:
+			settings.ProductCode = defaultConfig().ProductCode
+		}
 	case "KYCCertifyUrlType":
-		settings.CertifyUrlType = value
+		value = strings.TrimSpace(value)
+		if value == "WEB" || value == "H5" {
+			settings.CertifyUrlType = value
+		} else {
+			settings.CertifyUrlType = ""
+		}
+	case "KYCReturnUrl":
+		value = strings.TrimSpace(value)
+		if parsed, err := url.Parse(value); err == nil && parsed.Host != "" &&
+			(parsed.Scheme == "https" || parsed.Scheme == "http") {
+			settings.ReturnUrl = value
+		} else {
+			settings.ReturnUrl = ""
+		}
 	case "KYCBizCheckEndpoint":
 		settings.BizCheckEndpoint = value
 	case "KYCBizCheckAppCode":

@@ -82,6 +82,7 @@ export interface StartVerificationInput {
   id_number: string
   company_name?: string
   credit_code?: string
+  meta_info: string
 }
 
 export function startVerification(

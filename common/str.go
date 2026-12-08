@@ -115,6 +115,16 @@ func NormalizeBillingPreference(pref string) string {
 	}
 }
 
+// MaskPhone masks a mainland-China phone number (138****0000) to prevent
+// PII leakage in logs; returns "***masked***" for anything else.
+func MaskPhone(phone string) string {
+	phone = strings.TrimSpace(phone)
+	if len(phone) != 11 {
+		return "***masked***"
+	}
+	return phone[:3] + "****" + phone[7:]
+}
+
 // MaskEmail masks a user email to prevent PII leakage in logs
 // Returns "***masked***" if email is empty, otherwise shows only the domain part
 func MaskEmail(email string) string {

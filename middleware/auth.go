@@ -66,6 +66,10 @@ func authHelper(c *gin.Context, minRole int) {
 		abortKycRequired(c)
 		return
 	}
+	if phoneGateEnforced() && userMissingPhone(user.Id, user.Role, user.Phone) && !phonePathAllowed(c.Request.Method, c.Request.URL.Path) {
+		abortPhoneRequired(c)
+		return
+	}
 	if user.Role < minRole {
 		abortWithWebMessage(c, http.StatusForbidden, "AUTH_INSUFFICIENT_PRIVILEGE", common.NewMessage("Unauthorized, insufficient privileges"))
 		return

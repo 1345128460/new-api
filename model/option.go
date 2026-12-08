@@ -1,6 +1,7 @@
 package model
 
 import (
+	"fmt"
 	"maps"
 	"strconv"
 	"strings"
@@ -43,6 +44,12 @@ func InitOptionMap() {
 	common.OptionMap["PasswordLoginEnabled"] = strconv.FormatBool(common.PasswordLoginEnabled)
 	common.OptionMap["PasswordRegisterEnabled"] = strconv.FormatBool(common.PasswordRegisterEnabled)
 	common.OptionMap["EmailVerificationEnabled"] = strconv.FormatBool(common.EmailVerificationEnabled)
+	common.OptionMap["SmsVerificationEnabled"] = strconv.FormatBool(common.SmsVerificationEnabled)
+	common.OptionMap["SmsAccessKeyId"] = ""
+	common.OptionMap["SmsAccessKeySecret"] = ""
+	common.OptionMap["SmsSignName"] = ""
+	common.OptionMap["SmsTemplateCode"] = ""
+	common.OptionMap["SmsVerificationValidMinutes"] = strconv.Itoa(common.SmsVerificationValidMinutes)
 	common.OptionMap["GitHubOAuthEnabled"] = strconv.FormatBool(common.GitHubOAuthEnabled)
 	common.OptionMap["LinuxDOOAuthEnabled"] = strconv.FormatBool(common.LinuxDOOAuthEnabled)
 	common.OptionMap["TelegramOAuthEnabled"] = strconv.FormatBool(common.TelegramOAuthEnabled)
@@ -56,8 +63,9 @@ func InitOptionMap() {
 	common.OptionMap["KYCEnterpriseEnabled"] = strconv.FormatBool(common.KYCEnterpriseEnabled)
 	common.OptionMap["KYCProvider"] = "aliyun"
 	common.OptionMap["KYCSceneId"] = ""
-	common.OptionMap["KYCProductCode"] = "ALIYUN"
-	common.OptionMap["KYCCertifyUrlType"] = "HTTPS"
+	common.OptionMap["KYCProductCode"] = "ID_PRO"
+	common.OptionMap["KYCCertifyUrlType"] = ""
+	common.OptionMap["KYCReturnUrl"] = ""
 	common.OptionMap["KYCBizCheckEnabled"] = "true"
 	common.OptionMap["KYCBizCheckEndpoint"] = ""
 	common.OptionMap["KYCBizCheckAppCode"] = ""
@@ -450,6 +458,8 @@ func updateOptionMap(key string, value string) (err error) {
 			common.PasswordLoginEnabled = boolValue
 		case "EmailVerificationEnabled":
 			common.EmailVerificationEnabled = boolValue
+		case "SmsVerificationEnabled":
+			common.SmsVerificationEnabled = boolValue
 		case "GitHubOAuthEnabled":
 			common.GitHubOAuthEnabled = boolValue
 		case "LinuxDOOAuthEnabled":
@@ -553,6 +563,8 @@ func updateOptionMap(key string, value string) (err error) {
 		kyc.Set(key, value)
 	case "KYCCertifyUrlType":
 		kyc.Set(key, value)
+	case "KYCReturnUrl":
+		kyc.Set(key, value)
 	case "KYCBizCheckEndpoint":
 		kyc.Set(key, value)
 	case "KYCBizCheckAppCode":
@@ -576,6 +588,20 @@ func updateOptionMap(key string, value string) (err error) {
 		common.SMTPFrom = value
 	case "SMTPToken":
 		common.SMTPToken = value
+	case "SmsAccessKeyId":
+		common.SmsAccessKeyId = value
+	case "SmsAccessKeySecret":
+		common.SmsAccessKeySecret = value
+	case "SmsSignName":
+		common.SmsSignName = value
+	case "SmsTemplateCode":
+		common.SmsTemplateCode = value
+	case "SmsVerificationValidMinutes":
+		intValue, err := strconv.Atoi(value)
+		if err != nil || intValue < 1 || intValue > 15 {
+			return fmt.Errorf("SMS verification code validity must be an integer between 1 and 15 minutes")
+		}
+		common.SmsVerificationValidMinutes = intValue
 	case "ServerAddress":
 		system_setting.ServerAddress = value
 	case "TaskPublicAddress":

@@ -48,6 +48,7 @@ import { OAuthProviders } from '@/features/auth/components/oauth-providers'
 import { registerFormSchema } from '@/features/auth/constants'
 import { useAuthRedirect } from '@/features/auth/hooks/use-auth-redirect'
 import { useEmailVerification } from '@/features/auth/hooks/use-email-verification'
+import { useSmsVerification } from '@/features/auth/hooks/use-sms-verification'
 import { useTurnstile } from '@/features/auth/hooks/use-turnstile'
 import {
   getAffiliateCode,
@@ -83,11 +84,20 @@ export function SignUpForm({
   } = useTurnstile()
   const { redirectToLogin, handleLoginResult } = useAuthRedirect()
   const {
-    isSending: isSendingCode,
-    secondsLeft,
-    isActive,
-    sendCode,
+    isSending: isSendingEmailCode,
+    secondsLeft: emailSecondsLeft,
+    isActive: isEmailCodeActive,
+    sendCode: sendEmailCode,
   } = useEmailVerification({
+    turnstileToken,
+    validateTurnstile,
+  })
+  const {
+    isSending: isSendingSmsCode,
+    secondsLeft: smsSecondsLeft,
+    isActive: isSmsCodeActive,
+    sendCode: sendSmsCode,
+  } = useSmsVerification({
     turnstileToken,
     validateTurnstile,
   })
@@ -96,6 +106,8 @@ export function SignUpForm({
     resolver: zodResolver(registerFormSchema),
     defaultValues: {
       username: '',
+      phone: '',
+      smsCode: '',
       email: '',
       password: '',
       confirmPassword: '',
@@ -108,7 +120,11 @@ export function SignUpForm({
   })
 
   const emailValue = form.watch('email')
+  const phoneValue = form.watch('phone')
   const emailVerificationRequired = !!status?.email_verification
+  const smsVerificationRequired = !!(
+    status?.sms_verification ?? status?.data?.sms_verification
+  )
   const hasUserAgreement = Boolean(status?.user_agreement_enabled)
   const hasPrivacyPolicy = Boolean(status?.privacy_policy_enabled)
   const requiresLegalConsent = hasUserAgreement || hasPrivacyPolicy
@@ -154,6 +170,16 @@ export function SignUpForm({
       return
     }
 
+    // 手机号与短信验证码是账号必备属性
+    if (!smsVerificationRequired) {
+      toast.error(t('SMS verification has been disabled by administrator'))
+      return
+    }
+    if (!data.smsCode) {
+      toast.error(t('Please enter the verification code'))
+      return
+    }
+
     // Validate email verification if required
     if (emailVerificationRequired) {
       if (!data.email) {
@@ -173,6 +199,8 @@ export function SignUpForm({
       const res = await register({
         username: data.username,
         password: data.password,
+        phone: data.phone,
+        sms_code: data.smsCode,
         email: data.email || undefined,
         verification_code: verificationCode || undefined,
         aff_code: getAffiliateCode(),
@@ -195,10 +223,24 @@ export function SignUpForm({
   }
 
   async function handleSendVerificationCode() {
-    if (await sendCode(emailValue || '')) {
+    if (await sendEmailCode(emailValue || '')) {
       setTurnstileToken('')
       setTurnstileWidgetKey((current) => current + 1)
     }
+  }
+
+  async function handleSendSmsCode() {
+    if (await sendSmsCode(phoneValue || '', 'register')) {
+      setTurnstileToken('')
+      setTurnstileWidgetKey((current) => current + 1)
+    }
+  }
+
+  let smsCodeAction: ReactNode = t('Send code')
+  if (isSmsCodeActive) {
+    smsCodeAction = t('Resend ({{seconds}}s)', { seconds: smsSecondsLeft })
+  } else if (isSendingSmsCode) {
+    smsCodeAction = <Loader2 className='h-4 w-4 animate-spin' />
   }
 
   const handleOpenWeChatDialog = () => {
@@ -245,11 +287,11 @@ export function SignUpForm({
   }
 
   let verificationCodeAction: ReactNode = t('Send code')
-  if (isActive) {
+  if (isEmailCodeActive) {
     verificationCodeAction = t('Resend ({{seconds}}s)', {
-      seconds: secondsLeft,
+      seconds: emailSecondsLeft,
     })
-  } else if (isSendingCode) {
+  } else if (isSendingEmailCode) {
     verificationCodeAction = <Loader2 className='h-4 w-4 animate-spin' />
   }
 
@@ -274,6 +316,65 @@ export function SignUpForm({
             </FormItem>
           )}
         />
+
+        {/* Phone Field (required) */}
+        <FormField
+          control={form.control}
+          name='phone'
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>{t('Phone number')}</FormLabel>
+              <FormControl>
+                <Input
+                  placeholder={t('Enter your phone number')}
+                  type='tel'
+                  inputMode='numeric'
+                  autoComplete='tel'
+                  {...field}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        {/* SMS Verification Code Field */}
+        <div className='flex items-end gap-2'>
+          <div className='flex-1'>
+            <FormField
+              control={form.control}
+              name='smsCode'
+              render={({ field }) => (
+                <FormItem>
+                  <FormControl>
+                    <Input
+                      placeholder={t('SMS verification code')}
+                      inputMode='numeric'
+                      maxLength={6}
+                      autoComplete='one-time-code'
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+          <Button
+            variant='outline'
+            type='button'
+            disabled={
+              isLoading ||
+              isSendingSmsCode ||
+              isSmsCodeActive ||
+              !phoneValue ||
+              !turnstileReady
+            }
+            onClick={handleSendSmsCode}
+          >
+            {smsCodeAction}
+          </Button>
+        </div>
 
         {/* Password Field */}
         <FormField
@@ -333,7 +434,7 @@ export function SignUpForm({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>
-                    {t('Email (required for verification)')}
+                    {t('Email (optional, for notifications)')}
                   </FormLabel>
                   <FormControl>
                     <Input
@@ -361,8 +462,8 @@ export function SignUpForm({
                 type='button'
                 disabled={
                   isLoading ||
-                  isSendingCode ||
-                  isActive ||
+                  isSendingEmailCode ||
+                  isEmailCodeActive ||
                   !emailValue ||
                   !turnstileReady
                 }

@@ -106,6 +106,8 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"POST /api/user/checkin":                       accessTokenScopeRule("wallet:write"),
 	"GET /api/user/oauth/bindings":                 accessTokenScopeRule("account_security:read"),
 	"DELETE /api/user/oauth/bindings/:provider_id": accessTokenScopeRule("account_security:write"),
+	"POST /api/user/phone/bind/start":              accessTokenScopeRule("account_security:write"),
+	"POST /api/user/phone/bind":                    accessTokenScopeRule("account_security:write"),
 	"GET /api/user/verification":                   accessTokenScopeRule("profile:read"),
 	"GET /api/user/verification/status":            accessTokenScopeRule("profile:read"),
 	"POST /api/user/verification/start":            accessTokenScopeRule("account_security:write"),

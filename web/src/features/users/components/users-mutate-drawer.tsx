@@ -331,6 +331,27 @@ export function UsersMutateDrawer({
                 {!isUpdate && (
                   <FormField
                     control={form.control}
+                    name='phone'
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t('Phone number')}</FormLabel>
+                        <FormControl>
+                          <Input
+                            {...field}
+                            type='tel'
+                            inputMode='numeric'
+                            placeholder={t('Enter your phone number')}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
+
+                {!isUpdate && (
+                  <FormField
+                    control={form.control}
                     name='role'
                     render={({ field }) => (
                       <FormItem>

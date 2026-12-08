@@ -39,10 +39,30 @@ export interface TwoFAPayload {
 export interface RegisterPayload {
   username: string
   password: string
+  phone: string
+  sms_code: string
   email?: string
   verification_code?: string
   aff_code?: string
   turnstile?: string
+}
+
+export interface SmsLoginPayload {
+  phone: string
+  code: string
+  aff?: string
+  turnstile?: string
+}
+
+export interface SmsPasswordResetPayload {
+  phone: string
+  code: string
+  password: string
+}
+
+export interface PhoneBindPayload {
+  phone: string
+  code: string
 }
 
 export interface PasswordResetPayload {
@@ -118,6 +138,8 @@ export interface SystemStatus {
     turnstile_check?: boolean
     turnstile_site_key?: string
     email_verification?: boolean
+    sms_verification?: boolean
+    sms_configured?: boolean
     self_use_mode_enabled?: boolean
     display_in_currency?: boolean
     display_token_stat_enabled?: boolean
@@ -165,6 +187,8 @@ export interface SystemStatus {
   turnstile_check?: boolean
   turnstile_site_key?: string
   email_verification?: boolean
+  sms_verification?: boolean
+  sms_configured?: boolean
   self_use_mode_enabled?: boolean
   display_in_currency?: boolean
   display_token_stat_enabled?: boolean

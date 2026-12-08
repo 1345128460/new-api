@@ -35,6 +35,9 @@ import { type UserFormData, type User } from '../types'
 
 export const userFormSchema = z.object({
   username: z.string().min(1, 'Username is required'),
+  phone: z
+    .string()
+    .regex(/^1[3-9]\d{9}$/, 'Please enter a valid mainland China phone number'),
   display_name: z.string().optional(),
   password: z.string().optional(),
   role: z.number().optional(),
@@ -54,6 +57,7 @@ export type UserFormValues = z.infer<typeof userFormSchema>
 
 export const USER_FORM_DEFAULT_VALUES: UserFormValues = {
   username: '',
+  phone: '',
   display_name: '',
   password: '',
   role: 1, // Default to common user
@@ -78,6 +82,7 @@ export function transformFormDataToPayload(
 ): UserFormData & { id?: number } {
   const payload: UserFormData & { id?: number } = {
     username: data.username,
+    phone: data.phone,
     display_name: data.display_name || data.username,
     password: data.password || undefined,
   }
@@ -115,6 +120,7 @@ export function transformFormDataToPayload(
 export function transformUserToFormDefaults(user: User): UserFormValues {
   return {
     username: user.username,
+    phone: user.phone || '',
     display_name: user.display_name,
     password: '',
     role: user.role,

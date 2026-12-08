@@ -17,7 +17,6 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useNavigate } from '@tanstack/react-router'
-import { QRCodeSVG } from 'qrcode.react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -52,15 +51,40 @@ import {
   type VerificationType,
 } from './api'
 
-type Phase = 'loading' | 'form' | 'scanning' | 'verifying' | 'success'
+declare global {
+  interface Window {
+    getMetaInfo?: () => unknown
+  }
+}
+
+// Aliyun's verification trigger script injects window.getMetaInfo(); the
+// PC/H5 web scheme refuses to return a CertifyUrl without the MetaInfo it
+// produces, so it must be collected on the page in real time.
+const META_INFO_SCRIPT_URL =
+  'https://o.alicdn.com/yd-cloudauth/cloudauth-cdn/jsvm_all.js'
+let metaInfoScriptPromise: Promise<void> | null = null
+
+function loadMetaInfoScript(): Promise<void> {
+  if (window.getMetaInfo) return Promise.resolve()
+  metaInfoScriptPromise ??= new Promise<void>((resolve, reject) => {
+    const script = document.createElement('script')
+    script.src = META_INFO_SCRIPT_URL
+    script.async = true
+    script.addEventListener('load', () => resolve())
+    script.addEventListener('error', () => {
+      metaInfoScriptPromise = null
+      reject(new Error('Failed to load the verification device script'))
+    })
+    document.head.appendChild(script)
+  })
+  return metaInfoScriptPromise
+}
+
+type Phase = 'loading' | 'form' | 'verifying' | 'success'
 
 const POLL_INTERVAL_MS = 5000
 
-function formatCountdown(seconds: number): string {
-  const minutes = Math.floor(seconds / 60)
-  const rest = seconds % 60
-  return `${minutes}:${String(rest).padStart(2, '0')}`
-}
+const SESSION_TERMINAL_STATUSES = new Set([5, 6]) // failed / expired
 
 export function VerifyIdentity() {
   const { t } = useTranslation()
@@ -69,9 +93,6 @@ export function VerifyIdentity() {
 
   const [phase, setPhase] = useState<Phase>('loading')
   const [status, setStatus] = useState<VerificationStatusData | null>(null)
-  const [certifyUrl, setCertifyUrl] = useState('')
-  const [expiresAt, setExpiresAt] = useState(0)
-  const [remaining, setRemaining] = useState(0)
   const [errorMessage, setErrorMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
@@ -121,6 +142,11 @@ export function VerifyIdentity() {
     }, 1200)
   }, [navigate, setUser])
 
+  const backToForm = useCallback(() => {
+    if (pollRef.current) clearInterval(pollRef.current)
+    setPhase('form')
+  }, [])
+
   const pollStatus = useCallback(async () => {
     try {
       const data = await getVerificationStatus()
@@ -130,17 +156,14 @@ export function VerifyIdentity() {
         return
       }
       const session = data.session
-      if (session?.status === 5 || session?.status === 4) {
-        // expired / failed: back to the form with the mapped reason
-        setPhase('form')
-        setCertifyUrl('')
-        setErrorMessage(session.fail_reason || t('Verification failed, please retry'))
-        if (pollRef.current) clearInterval(pollRef.current)
+      if (!session || SESSION_TERMINAL_STATUSES.has(session.status)) {
+        backToForm()
+        if (session?.fail_reason) setErrorMessage(session.fail_reason)
       }
     } catch {
       // transient polling errors are ignored; the next tick retries
     }
-  }, [finishVerified, t])
+  }, [backToForm, finishVerified])
 
   const beginPolling = useCallback(() => {
     if (pollRef.current) clearInterval(pollRef.current)
@@ -160,10 +183,13 @@ export function VerifyIdentity() {
           return
         }
         const active = data.session
-        if (active && active.certify_url && active.expires_at && active.expires_at > Date.now() / 1000) {
-          setCertifyUrl(active.certify_url)
-          setExpiresAt(active.expires_at)
-          setPhase('scanning')
+        if (
+          active &&
+          !SESSION_TERMINAL_STATUSES.has(active.status) &&
+          active.expires_at &&
+          active.expires_at > Date.now() / 1000
+        ) {
+          setPhase('verifying')
           beginPolling()
           return
         }
@@ -176,23 +202,29 @@ export function VerifyIdentity() {
     })()
   }, [beginPolling, finishVerified])
 
-  useEffect(() => {
-    if (phase !== 'scanning' || !expiresAt) return
-    const tick = () => {
-      const left = Math.max(0, Math.round(expiresAt - Date.now() / 1000))
-      setRemaining(left)
-      if (left === 0 && pollRef.current) clearInterval(pollRef.current)
-    }
-    tick()
-    const timer = setInterval(tick, 1000)
-    return () => clearInterval(timer)
-  }, [phase, expiresAt])
-
   const submit = useCallback(
     async (type: VerificationType) => {
       setSubmitting(true)
       setErrorMessage('')
       try {
+        await loadMetaInfoScript()
+        // The script's getMetaInfo() returns an object (deviceType/ua/
+        // bioMetaInfo/...), while the provider MetaInfo parameter is a JSON
+        // string; serialize it so the backend can pass it through unchanged.
+        const rawMetaInfo = window.getMetaInfo?.()
+        let metaInfo = ''
+        if (typeof rawMetaInfo === 'string') {
+          metaInfo = rawMetaInfo
+        } else if (rawMetaInfo) {
+          metaInfo = JSON.stringify(rawMetaInfo)
+        }
+        if (!metaInfo) {
+          setErrorMessage(
+            t('Device information is missing, please refresh the page and try again')
+          )
+          setSubmitting(false)
+          return
+        }
         const data = await startVerification({
           type,
           real_name: type === 'personal' ? personalName : enterpriseName,
@@ -200,18 +232,18 @@ export function VerifyIdentity() {
           ...(type === 'enterprise'
             ? { company_name: companyName, credit_code: creditCode }
             : {}),
+          meta_info: metaInfo,
         })
-        setCertifyUrl(data.certify_url)
-        setExpiresAt(data.expires_at)
-        setPhase('scanning')
-        beginPolling()
+        // Aliyun web flow: load the CertifyUrl in this browser to start face
+        // verification. Keep the spinner while the browser navigates away;
+        // the provider redirects back to the configured ReturnUrl afterwards.
+        window.location.href = data.certify_url
       } catch (error) {
         setErrorMessage(getServerErrorMessage(error, 'Verification request failed'))
-      } finally {
         setSubmitting(false)
       }
     },
-    [beginPolling, companyName, creditCode, enterpriseIdNumber, enterpriseName, personalIdNumber, personalName]
+    [companyName, creditCode, enterpriseIdNumber, enterpriseName, personalIdNumber, personalName, t]
   )
 
   if (phase === 'loading') {
@@ -235,45 +267,19 @@ export function VerifyIdentity() {
     )
   }
 
-  if (phase === 'scanning') {
+  if (phase === 'verifying') {
     return (
       <div className='flex min-h-[60vh] items-center justify-center px-4'>
         <Card className='w-full max-w-md'>
           <CardHeader className='text-center'>
-            <CardTitle>{t('Scan with Alipay')}</CardTitle>
+            <CardTitle>{t('Identity Verification')}</CardTitle>
             <CardDescription>
-              {t('Scan the QR code with Alipay to complete face verification')}
+              {t('Waiting for the verification result...')}
             </CardDescription>
           </CardHeader>
           <CardContent className='flex flex-col items-center gap-4'>
-            {certifyUrl ? (
-              <div className='rounded-lg bg-white p-4'>
-                <QRCodeSVG value={certifyUrl} size={200} />
-              </div>
-            ) : null}
-            <div className='text-muted-foreground text-sm'>
-              {remaining > 0
-                ? t('Valid for {{time}}', { time: formatCountdown(remaining) })
-                : t('The QR code has expired, please retry')}
-            </div>
-            <a
-              className='text-primary text-sm underline underline-offset-4 sm:hidden'
-              href={certifyUrl}
-            >
-              {t('Open the verification page on this device')}
-            </a>
-            <div className='flex items-center gap-2 text-sm'>
-              <Spinner className='size-4' />
-              <span>{t('Waiting for the verification result...')}</span>
-            </div>
-            <Button
-              variant='outline'
-              onClick={() => {
-                if (pollRef.current) clearInterval(pollRef.current)
-                setPhase('form')
-                setCertifyUrl('')
-              }}
-            >
+            <Spinner className='size-6' />
+            <Button variant='outline' onClick={backToForm}>
               {t('Back')}
             </Button>
           </CardContent>

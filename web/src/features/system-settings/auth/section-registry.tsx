@@ -24,6 +24,7 @@ import { CustomOAuthSection } from './custom-oauth/custom-oauth-section'
 import { KycSettingsSection } from './kyc-settings-section'
 import { OAuthSection } from './oauth-section'
 import { PasskeySection } from './passkey-section'
+import { SmsSettingsSection } from './sms-section'
 
 const AUTH_SECTIONS = [
   {
@@ -44,8 +45,7 @@ const AUTH_SECTIONS = [
           KYCAccessKeySecret: settings.KYCAccessKeySecret,
           KYCAesKey: settings.KYCAesKey,
           KYCProvider: settings.KYCProvider,
-          KYCProductCode: settings.KYCProductCode,
-          KYCCertifyUrlType: settings.KYCCertifyUrlType,
+          KYCReturnUrl: settings.KYCReturnUrl,
         }}
       />
     ),
@@ -136,6 +136,22 @@ const AUTH_SECTIONS = [
           TurnstileCheckEnabled: settings.TurnstileCheckEnabled,
           TurnstileSiteKey: settings.TurnstileSiteKey,
           TurnstileSecretKey: settings.TurnstileSecretKey,
+        }}
+      />
+    ),
+  },
+  {
+    id: 'sms',
+    titleKey: 'SMS Verification',
+    build: (settings: AuthSettings) => (
+      <SmsSettingsSection
+        defaultValues={{
+          SmsVerificationEnabled: settings.SmsVerificationEnabled,
+          SmsAccessKeyId: settings.SmsAccessKeyId,
+          SmsAccessKeySecret: settings.SmsAccessKeySecret,
+          SmsSignName: settings.SmsSignName,
+          SmsTemplateCode: settings.SmsTemplateCode,
+          SmsVerificationValidMinutes: settings.SmsVerificationValidMinutes,
         }}
       />
     ),

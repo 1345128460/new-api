@@ -20,6 +20,7 @@ type startVerificationRequest struct {
 	IdNumber    string `json:"id_number"`
 	CompanyName string `json:"company_name"`
 	CreditCode  string `json:"credit_code"`
+	MetaInfo    string `json:"meta_info"`
 }
 
 // StartVerification creates a provider verification session and returns the
@@ -48,6 +49,7 @@ func StartVerification(c *gin.Context) {
 	req.IdNumber = strings.TrimSpace(req.IdNumber)
 	req.CompanyName = strings.TrimSpace(req.CompanyName)
 	req.CreditCode = strings.TrimSpace(req.CreditCode)
+	req.MetaInfo = strings.TrimSpace(req.MetaInfo)
 
 	if req.Type != model.VerificationTypePersonal && req.Type != model.VerificationTypeEnterprise {
 		common.ApiErrorT(c, "Invalid verification type")
@@ -72,6 +74,16 @@ func StartVerification(c *gin.Context) {
 			common.ApiErrorT(c, "Invalid parameters")
 			return
 		}
+	}
+	// The PC/H5 web scheme needs the browser-collected MetaInfo to return a
+	// CertifyUrl; missing device info cannot be compensated server-side.
+	if req.MetaInfo == "" {
+		common.ApiErrorT(c, "Device information is missing, please refresh the page and try again")
+		return
+	}
+	if len(req.MetaInfo) > 8192 {
+		common.ApiErrorT(c, "Invalid parameters")
+		return
 	}
 
 	cfg := kyc.Snapshot()
@@ -144,6 +156,7 @@ func StartVerification(c *gin.Context) {
 		UserId:   userId,
 		RealName: req.RealName,
 		IdNumber: req.IdNumber,
+		MetaInfo: req.MetaInfo,
 	})
 	if err != nil {
 		var configErr *kyc.ConfigError

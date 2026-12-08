@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -86,12 +87,14 @@ type User struct {
 	Role                 int                        `json:"role" gorm:"type:int;default:1"`   // admin, common
 	Status               int                        `json:"status" gorm:"type:int;default:1"` // enabled, disabled
 	Email                string                     `json:"email" gorm:"index" validate:"max=50"`
+	Phone                string                     `json:"phone" gorm:"index" validate:"max=20"`
 	GitHubId             string                     `json:"github_id" gorm:"column:github_id;index"`
 	DiscordId            string                     `json:"discord_id" gorm:"column:discord_id;index"`
 	OidcId               string                     `json:"oidc_id" gorm:"column:oidc_id;index"`
 	WeChatId             string                     `json:"wechat_id" gorm:"column:wechat_id;index"`
 	TelegramId           string                     `json:"telegram_id" gorm:"column:telegram_id;index"`
 	VerificationCode     string                     `json:"verification_code" gorm:"-:all"`                         // this field is only for Email verification, don't save it to database!
+	SmsCode              string                     `json:"sms_code" gorm:"-:all"`                                  // this field is only for SMS verification, don't save it to database!
 	AccessToken          *string                    `json:"-" gorm:"type:char(32);column:access_token;uniqueIndex"` // Deprecated: 旧版面板访问令牌，仅在升级后的过渡期内使用；删除 users.access_token 列时一并移除。
 	AccessTokenCreatedAt *int64                     `json:"-" gorm:"type:bigint;column:access_token_created_at"`    // Deprecated: 旧版面板访问令牌，仅在升级后的过渡期内使用；删除 users.access_token 列时一并移除。
 	Quota                int                        `json:"quota" gorm:"type:int;default:0"`
@@ -124,6 +127,7 @@ func (user *User) ToBaseUser() *UserBase {
 		Username:    user.Username,
 		Setting:     user.Setting,
 		Email:       user.Email,
+		Phone:       user.Phone,
 		AuthVersion: user.AuthVersion,
 		CacheSchema: userCacheSchemaVersion,
 	}
@@ -312,6 +316,91 @@ func NormalizeEmail(email string) string {
 	return strings.ToLower(strings.TrimSpace(email))
 }
 
+// chinaPhonePattern 中国大陆手机号：1 开头、第二位 3-9、共 11 位数字
+var chinaPhonePattern = regexp.MustCompile(`^1[3-9]\d{9}$`)
+
+// NormalizePhone 清理用户输入的手机号（去空格与分隔符），仅支持中国大陆号码。
+func NormalizePhone(phone string) string {
+	phone = strings.Map(func(r rune) rune {
+		switch r {
+		case ' ', '-', '\t', '　':
+			return -1
+		}
+		return r
+	}, strings.TrimSpace(phone))
+	if strings.HasPrefix(phone, "+86") {
+		phone = phone[3:]
+	} else if strings.HasPrefix(phone, "86") && len(phone) == 13 {
+		phone = phone[2:]
+	}
+	return phone
+}
+
+// ValidatePhone 校验并规范化手机号，不合法时返回 ErrPhoneInvalid。
+func ValidatePhone(phone string) (string, error) {
+	phone = NormalizePhone(phone)
+	if !chinaPhonePattern.MatchString(phone) {
+		return "", ErrPhoneInvalid
+	}
+	return phone, nil
+}
+
+func phoneQuery(tx *gorm.DB, phone string) *gorm.DB {
+	if tx == nil {
+		tx = DB
+	}
+	return tx.Unscoped().Model(&User{}).Where("phone = ?", NormalizePhone(phone))
+}
+
+func IsPhoneAvailable(phone string, excludeUserID int) (bool, error) {
+	phone = NormalizePhone(phone)
+	if phone == "" {
+		return true, nil
+	}
+	query := phoneQuery(DB, phone)
+	if excludeUserID > 0 {
+		query = query.Where("id <> ?", excludeUserID)
+	}
+	var count int64
+	if err := query.Count(&count).Error; err != nil {
+		return false, err
+	}
+	return count == 0, nil
+}
+
+func EnsurePhoneAvailable(phone string, excludeUserID int) error {
+	available, err := IsPhoneAvailable(phone, excludeUserID)
+	if err != nil {
+		return err
+	}
+	if !available {
+		return ErrPhoneAlreadyTaken
+	}
+	return nil
+}
+
+// withNormalizedPhoneLock serializes concurrent writers that target the same
+// phone inside tx, mirroring withNormalizedEmailLock. It must be called inside
+// an active transaction; an empty phone needs no serialization.
+func withNormalizedPhoneLock(tx *gorm.DB, phone string, fn func(tx *gorm.DB) error) error {
+	phone = NormalizePhone(phone)
+	if phone == "" {
+		return fn(tx)
+	}
+	switch {
+	case common.UsingMainDatabase(common.DatabaseTypePostgreSQL):
+		if err := tx.Exec("SELECT pg_advisory_xact_lock(hashtext(?))", phone).Error; err != nil {
+			return err
+		}
+	case common.UsingMainDatabase(common.DatabaseTypeMySQL):
+		var ids []int
+		if err := tx.Raw("SELECT id FROM users WHERE phone = ? FOR UPDATE", phone).Scan(&ids).Error; err != nil {
+			return err
+		}
+	}
+	return fn(tx)
+}
+
 func emailQuery(tx *gorm.DB, email string) *gorm.DB {
 	if tx == nil {
 		tx = DB
@@ -352,6 +441,25 @@ func EnsureEmailAvailable(email string, excludeUserID int) error {
 	}
 	if !available {
 		return ErrEmailAlreadyTaken
+	}
+	return nil
+}
+
+func ensurePhoneAvailableWithTx(tx *gorm.DB, phone string, excludeUserID int) error {
+	phone = NormalizePhone(phone)
+	if phone == "" {
+		return nil
+	}
+	query := phoneQuery(tx, phone)
+	if excludeUserID > 0 {
+		query = query.Where("id <> ?", excludeUserID)
+	}
+	var count int64
+	if err := query.Count(&count).Error; err != nil {
+		return err
+	}
+	if count > 0 {
+		return ErrPhoneAlreadyTaken
 	}
 	return nil
 }
@@ -626,6 +734,15 @@ func (user *User) prepareForInsert(tx *gorm.DB) error {
 	if err := ensureEmailAvailableWithTx(tx, user.Email, 0); err != nil {
 		return err
 	}
+	user.Phone = NormalizePhone(user.Phone)
+	if user.Phone != "" {
+		if !chinaPhonePattern.MatchString(user.Phone) {
+			return ErrPhoneInvalid
+		}
+		if err := ensurePhoneAvailableWithTx(tx, user.Phone, 0); err != nil {
+			return err
+		}
+	}
 	if user.Password == "" {
 		return nil
 	}
@@ -674,21 +791,23 @@ func ensureEmailAvailableWithTx(tx *gorm.DB, email string, excludeUserID int) er
 
 func (user *User) Insert(inviterId int) error {
 	if err := DB.Transaction(func(tx *gorm.DB) error {
-		return withNormalizedEmailLock(tx, user.Email, func(tx *gorm.DB) error {
-			if err := user.prepareForInsert(tx); err != nil {
-				return err
-			}
-			user.Quota = common.QuotaForNewUser
-			user.AffCode = common.GetRandomString(4)
+		return withNormalizedPhoneLock(tx, user.Phone, func(tx *gorm.DB) error {
+			return withNormalizedEmailLock(tx, user.Email, func(tx *gorm.DB) error {
+				if err := user.prepareForInsert(tx); err != nil {
+					return err
+				}
+				user.Quota = common.QuotaForNewUser
+				user.AffCode = common.GetRandomString(4)
 
-			// 初始化用户设置，包括默认的边栏配置
-			if user.Setting == "" {
-				defaultSetting := dto.UserSetting{}
-				// 这里暂时不设置SidebarModules，因为需要在用户创建后根据角色设置
-				user.SetSetting(defaultSetting)
-			}
+				// 初始化用户设置，包括默认的边栏配置
+				if user.Setting == "" {
+					defaultSetting := dto.UserSetting{}
+					// 这里暂时不设置SidebarModules，因为需要在用户创建后根据角色设置
+					user.SetSetting(defaultSetting)
+				}
 
-			return tx.Create(user).Error
+				return tx.Create(user).Error
+			})
 		})
 	}); err != nil {
 		return err
@@ -738,20 +857,22 @@ func (user *User) FinishInsert(inviterId int) {
 // This is used for OAuth registration where user creation and binding need to be atomic.
 // Post-creation tasks (sidebar config, logs, inviter rewards) are handled after the transaction commits.
 func (user *User) InsertWithTx(tx *gorm.DB, inviterId int) error {
-	return withNormalizedEmailLock(tx, user.Email, func(tx *gorm.DB) error {
-		if err := user.prepareForInsert(tx); err != nil {
-			return err
-		}
-		user.Quota = common.QuotaForNewUser
-		user.AffCode = common.GetRandomString(4)
+	return withNormalizedPhoneLock(tx, user.Phone, func(tx *gorm.DB) error {
+		return withNormalizedEmailLock(tx, user.Email, func(tx *gorm.DB) error {
+			if err := user.prepareForInsert(tx); err != nil {
+				return err
+			}
+			user.Quota = common.QuotaForNewUser
+			user.AffCode = common.GetRandomString(4)
 
-		// 初始化用户设置
-		if user.Setting == "" {
-			defaultSetting := dto.UserSetting{}
-			user.SetSetting(defaultSetting)
-		}
+			// 初始化用户设置
+			if user.Setting == "" {
+				defaultSetting := dto.UserSetting{}
+				user.SetSetting(defaultSetting)
+			}
 
-		return tx.Create(user).Error
+			return tx.Create(user).Error
+		})
 	})
 }
 
@@ -1067,8 +1188,8 @@ func (user *User) ValidateAndFill() (err error) {
 	if username == "" || password == "" {
 		return ErrUserEmptyCredentials
 	}
-	// find by username or email
-	err = DB.Where("username = ? OR email = ?", username, username).First(user).Error
+	// find by username, email or phone (password login accepts any of them)
+	err = DB.Where("username = ? OR email = ? OR phone = ?", username, username, NormalizePhone(username)).First(user).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return ErrInvalidCredentials
@@ -1168,6 +1289,25 @@ func GetUniqueUserByEmail(email string) (*User, error) {
 	}
 }
 
+func GetUniqueUserByPhone(phone string) (*User, error) {
+	phone = NormalizePhone(phone)
+	if phone == "" {
+		return nil, ErrPhoneNotFound
+	}
+	var users []User
+	if err := DB.Where("phone = ?", phone).Limit(2).Find(&users).Error; err != nil {
+		return nil, err
+	}
+	switch len(users) {
+	case 0:
+		return nil, ErrPhoneNotFound
+	case 1:
+		return &users[0], nil
+	default:
+		return nil, ErrPhoneNotFound
+	}
+}
+
 func IsWeChatIdAlreadyTaken(wechatId string) bool {
 	return DB.Unscoped().Where("wechat_id = ?", wechatId).Find(&User{}).RowsAffected == 1
 }
@@ -1213,6 +1353,52 @@ func ResetUserPasswordByEmail(email string, password string) error {
 	}
 	_, err = RevokeAllUserSessions(user.Id, "password_reset")
 	return err
+}
+
+func ResetUserPasswordByPhone(phone string, password string) error {
+	if phone == "" || password == "" {
+		return common.NewMessage("Phone or password is empty!")
+	}
+	user, err := GetUniqueUserByPhone(phone)
+	if err != nil {
+		return err
+	}
+	hashedPassword, err := common.HashAccountPassword(password)
+	if err != nil {
+		return err
+	}
+	if err = DB.Transaction(func(tx *gorm.DB) error {
+		if _, err := IncrementUserAuthVersionWithTx(tx, user.Id); err != nil {
+			return err
+		}
+		return tx.Model(&User{}).Where("id = ?", user.Id).Update("password", hashedPassword).Error
+	}); err != nil {
+		return err
+	}
+	if err := PublishUserAuthCache(user.Id); err != nil {
+		return err
+	}
+	_, err = RevokeAllUserSessions(user.Id, "password_reset")
+	return err
+}
+
+// BindUserPhone 绑定/换绑手机号：在手机号写锁内查重后更新，保证全局唯一。
+func BindUserPhone(userId int, phone string) error {
+	phone = NormalizePhone(phone)
+	if phone == "" {
+		return ErrPhoneInvalid
+	}
+	if err := DB.Transaction(func(tx *gorm.DB) error {
+		return withNormalizedPhoneLock(tx, phone, func(tx *gorm.DB) error {
+			if err := ensurePhoneAvailableWithTx(tx, phone, userId); err != nil {
+				return err
+			}
+			return tx.Model(&User{}).Where("id = ?", userId).Update("phone", phone).Error
+		})
+	}); err != nil {
+		return err
+	}
+	return PublishUserAuthCache(userId)
 }
 
 func IsAdmin(userId int) bool {

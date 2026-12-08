@@ -63,6 +63,12 @@ const defaultAuthSettings: AuthSettings = {
   TurnstileCheckEnabled: false,
   TurnstileSiteKey: '',
   TurnstileSecretKey: '',
+  SmsVerificationEnabled: false,
+  SmsAccessKeyId: '',
+  SmsAccessKeySecret: '',
+  SmsSignName: '',
+  SmsTemplateCode: '',
+  SmsVerificationValidMinutes: 5,
   'passkey.enabled': false,
   'passkey.rp_display_name': '',
   'passkey.rp_id': '',
@@ -83,8 +89,7 @@ const defaultAuthSettings: AuthSettings = {
   KYCAccessKeySecret: '',
   KYCAesKey: '',
   KYCProvider: 'aliyun',
-  KYCProductCode: 'ALIYUN',
-  KYCCertifyUrlType: 'HTTPS',
+  KYCReturnUrl: '',
 }
 
 export function AuthSettings() {

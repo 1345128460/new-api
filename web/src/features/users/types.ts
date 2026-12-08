@@ -35,6 +35,7 @@ export type UserRole = z.infer<typeof userRoleSchema>
 export const userSchema = z.object({
   id: z.number(),
   username: z.string(),
+  phone: z.string().optional(),
   display_name: z.string(),
   password: z.string().optional(),
   github_id: z.string().optional(),
@@ -119,6 +120,7 @@ export interface SearchUsersParams {
 
 export interface UserFormData {
   username: string
+  phone: string
   display_name: string
   password?: string
   role?: number // Only used when creating user

@@ -139,6 +139,15 @@ api.interceptors.response.use(
         })
       }
     }
+    // 每个账号必须绑定手机号：命中门禁时统一跳转绑定页
+    if (
+      status === 403 &&
+      error?.response?.data?.code === 'AUTH_PHONE_REQUIRED' &&
+      typeof window !== 'undefined' &&
+      window.location.pathname !== '/bind-phone'
+    ) {
+      window.location.replace('/bind-phone')
+    }
     if (axios.isAxiosError(error)) error.message = getServerErrorMessage(error)
     throw error
   }

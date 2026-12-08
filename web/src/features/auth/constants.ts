@@ -29,9 +29,26 @@ export const loginFormSchema = z.object({
   password: z.string().min(1, 'Please enter your password'),
 })
 
+export const PHONE_REGEX = /^1[3-9]\d{9}$/
+
+export const phoneSchema = z
+  .string()
+  .regex(PHONE_REGEX, 'Please enter a valid mainland China phone number')
+
+export const smsCodeSchema = z
+  .string()
+  .regex(/^\d{6}$/, 'Please enter the 6-digit verification code')
+
+export const smsLoginFormSchema = z.object({
+  phone: phoneSchema,
+  code: smsCodeSchema,
+})
+
 export const registerFormSchema = z
   .object({
     username: z.string().min(1, 'Please enter your username'),
+    phone: phoneSchema,
+    smsCode: smsCodeSchema,
     email: z.string().optional(),
     password: accountPasswordSchema,
     confirmPassword: z.string().min(1, 'Please confirm your password'),
@@ -45,6 +62,23 @@ export const forgotPasswordFormSchema = z.object({
   email: z.string().email({
     message: 'Please enter a valid email address',
   }),
+})
+
+export const phoneResetFormSchema = z
+  .object({
+    phone: phoneSchema,
+    code: smsCodeSchema,
+    password: accountPasswordSchema,
+    confirmPassword: z.string().min(1, 'Please confirm your password'),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords don't match.",
+    path: ['confirmPassword'],
+  })
+
+export const phoneBindFormSchema = z.object({
+  phone: phoneSchema,
+  code: smsCodeSchema,
 })
 
 export const otpFormSchema = z.object({
@@ -67,6 +101,7 @@ export const OTP_REGEX = /^\d{6}$/
 
 export const EMAIL_VERIFICATION_COUNTDOWN = 30 // seconds
 export const PASSWORD_RESET_COUNTDOWN = 30 // seconds
+export const SMS_VERIFICATION_COUNTDOWN = 60 // seconds（同手机号 60 秒 1 次）
 
 // ============================================================================
 // OAuth Constants

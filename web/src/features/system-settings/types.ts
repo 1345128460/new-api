@@ -176,8 +176,7 @@ export type AuthSettings = {
   KYCAccessKeySecret: string
   KYCAesKey: string
   KYCProvider: string
-  KYCProductCode: string
-  KYCCertifyUrlType: string
+  KYCReturnUrl: string
   EmailAliasRestrictionEnabled: boolean
   EmailDomainWhitelist: string
   ServerAddress: string
@@ -211,6 +210,12 @@ export type AuthSettings = {
   TurnstileCheckEnabled: boolean
   TurnstileSiteKey: string
   TurnstileSecretKey: string
+  SmsVerificationEnabled: boolean
+  SmsAccessKeyId: string
+  SmsAccessKeySecret: string
+  SmsSignName: string
+  SmsTemplateCode: string
+  SmsVerificationValidMinutes: number
   'passkey.enabled': boolean
   'passkey.rp_display_name': string
   'passkey.rp_id': string

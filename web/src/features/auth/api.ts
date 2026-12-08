@@ -39,6 +39,9 @@ import type {
   Login2FAResponse,
   TwoFAPayload,
   RegisterPayload,
+  SmsLoginPayload,
+  SmsPasswordResetPayload,
+  PhoneBindPayload,
   ApiResponse,
 } from './types'
 
@@ -91,6 +94,23 @@ export async function login2fa(payload: TwoFAPayload) {
   const res = await api.post<Login2FAResponse>('/api/user/login/2fa', payload, {
     skipAuthRefresh: true,
   })
+  return res.data
+}
+
+// Sign in with phone number and SMS verification code (auto-registers when the
+// phone is unknown and registration is enabled); may return a 2FA challenge.
+export async function loginSms(
+  payload: SmsLoginPayload
+): Promise<LoginResponse> {
+  const res = await api.post<LoginResponse>(
+    `/api/user/login/sms?turnstile=${payload.turnstile ?? ''}`,
+    {
+      phone: payload.phone,
+      code: payload.code,
+      aff: payload.aff || undefined,
+    },
+    { skipAuthRefresh: true }
+  )
   return res.data
 }
 
@@ -155,6 +175,18 @@ export async function sendPasswordResetEmail(
 ): Promise<ApiResponse> {
   const res = await api.get('/api/reset_password', {
     params: { email, turnstile },
+  })
+  return res.data
+}
+
+// Reset password with phone number and SMS verification code
+export async function resetPasswordBySms(
+  payload: SmsPasswordResetPayload
+): Promise<ApiResponse> {
+  const res = await api.post('/api/user/reset_password_sms', {
+    phone: payload.phone,
+    code: payload.code,
+    password: payload.password,
   })
   return res.data
 }
@@ -261,6 +293,35 @@ export async function sendEmailVerification(
 ): Promise<ApiResponse> {
   const res = await api.get('/api/verification', {
     params: { email, turnstile },
+  })
+  return res.data
+}
+
+// Send SMS verification code (purposes: register / login / reset / bind)
+export async function sendSmsVerification(
+  phone: string,
+  purpose: 'register' | 'login' | 'reset' | 'bind',
+  turnstile?: string
+): Promise<ApiResponse> {
+  const res = await api.get('/api/verification/sms', {
+    params: { phone, purpose, turnstile },
+  })
+  return res.data
+}
+
+// Send the binding code for a new phone number (requires a signed-in session)
+export async function startPhoneBinding(phone: string): Promise<ApiResponse> {
+  const res = await api.post(`/api/user/phone/bind/start`, { phone }, {
+    params: { phone },
+  })
+  return res.data
+}
+
+// Confirm the phone binding with the SMS code (requires a signed-in session)
+export async function bindPhone(payload: PhoneBindPayload): Promise<ApiResponse> {
+  const res = await api.post('/api/user/phone/bind', {
+    phone: payload.phone,
+    code: payload.code,
   })
   return res.data
 }

@@ -70,6 +70,15 @@ var PasswordLoginEnabled = true
 var PasswordLoginEncryptionEnabled = false
 var PasswordRegisterEnabled = true
 var EmailVerificationEnabled = false
+var SmsVerificationEnabled = false
+var SmsAccessKeyId = ""
+var SmsAccessKeySecret = ""
+var SmsSignName = ""
+var SmsTemplateCode = ""
+
+// RootUserPhone 超级管理员保留手机号，不占用真实号段，无法被注册
+const RootUserPhone = "13000000000"
+
 var GitHubOAuthEnabled = false
 var LinuxDOOAuthEnabled = false
 var WeChatAuthEnabled = false

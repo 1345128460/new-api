@@ -49,6 +49,13 @@ export function ForgotPassword() {
         </div>
 
         <ForgotPasswordForm className='space-y-0' />
+
+        <Link
+          to='/forgot-password-phone'
+          className='text-muted-foreground block text-center text-sm hover:underline'
+        >
+          {t('Reset with phone number instead')}
+        </Link>
       </div>
     </AuthLayout>
   )

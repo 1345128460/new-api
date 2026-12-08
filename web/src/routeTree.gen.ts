@@ -15,6 +15,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy'
 import { Route as UserAgreementRouteImport } from './routes/user-agreement'
 import { Route as authForgotPasswordRouteImport } from './routes/(auth)/forgot-password'
+import { Route as authForgotPasswordPhoneRouteImport } from './routes/(auth)/forgot-password-phone'
 import { Route as authOauthRouteImport } from './routes/(auth)/oauth'
 import { Route as authOtpRouteImport } from './routes/(auth)/otp'
 import { Route as authRegisterRouteImport } from './routes/(auth)/register'
@@ -26,6 +27,7 @@ import { Route as errors403RouteImport } from './routes/(errors)/403'
 import { Route as errors404RouteImport } from './routes/(errors)/404'
 import { Route as errors500RouteImport } from './routes/(errors)/500'
 import { Route as errors503RouteImport } from './routes/(errors)/503'
+import { Route as AuthenticatedBindPhoneRouteImport } from './routes/_authenticated/bind-phone'
 import { Route as AuthenticatedChat2linkRouteImport } from './routes/_authenticated/chat2link'
 import { Route as AuthenticatedSystemSettingsRouteRouteImport } from './routes/_authenticated/system-settings/route'
 import { Route as AuthenticatedVerifyIdentityRouteImport } from './routes/_authenticated/verify-identity'
@@ -104,6 +106,11 @@ const authForgotPasswordRoute = authForgotPasswordRouteImport.update({
   path: '/forgot-password',
   getParentRoute: () => authRouteRoute,
 } as any)
+const authForgotPasswordPhoneRoute = authForgotPasswordPhoneRouteImport.update({
+  id: '/forgot-password-phone',
+  path: '/forgot-password-phone',
+  getParentRoute: () => authRouteRoute,
+} as any)
 const authOauthRoute = authOauthRouteImport.update({
   id: '/oauth',
   path: '/oauth',
@@ -158,6 +165,11 @@ const errors503Route = errors503RouteImport.update({
   id: '/(errors)/503',
   path: '/503',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedBindPhoneRoute = AuthenticatedBindPhoneRouteImport.update({
+  id: '/bind-phone',
+  path: '/bind-phone',
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedChat2linkRoute = AuthenticatedChat2linkRouteImport.update({
   id: '/chat2link',
@@ -449,6 +461,7 @@ export interface FileRoutesByFullPath {
   '/user-agreement': typeof UserAgreementRoute
   '/system-settings': typeof AuthenticatedSystemSettingsRouteRouteWithChildren
   '/forgot-password': typeof authForgotPasswordRoute
+  '/forgot-password-phone': typeof authForgotPasswordPhoneRoute
   '/oauth': typeof authOauthRoute
   '/otp': typeof authOtpRoute
   '/register': typeof authRegisterRoute
@@ -460,6 +473,7 @@ export interface FileRoutesByFullPath {
   '/404': typeof errors404Route
   '/500': typeof errors500Route
   '/503': typeof errors503Route
+  '/bind-phone': typeof AuthenticatedBindPhoneRoute
   '/chat2link': typeof AuthenticatedChat2linkRoute
   '/verify-identity': typeof AuthenticatedVerifyIdentityRoute
   '/oauth/$provider': typeof OauthProviderRoute
@@ -514,6 +528,7 @@ export interface FileRoutesByTo {
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/user-agreement': typeof UserAgreementRoute
   '/forgot-password': typeof authForgotPasswordRoute
+  '/forgot-password-phone': typeof authForgotPasswordPhoneRoute
   '/oauth': typeof authOauthRoute
   '/otp': typeof authOtpRoute
   '/register': typeof authRegisterRoute
@@ -525,6 +540,7 @@ export interface FileRoutesByTo {
   '/404': typeof errors404Route
   '/500': typeof errors500Route
   '/503': typeof errors503Route
+  '/bind-phone': typeof AuthenticatedBindPhoneRoute
   '/chat2link': typeof AuthenticatedChat2linkRoute
   '/verify-identity': typeof AuthenticatedVerifyIdentityRoute
   '/oauth/$provider': typeof OauthProviderRoute
@@ -583,6 +599,7 @@ export interface FileRoutesById {
   '/user-agreement': typeof UserAgreementRoute
   '/_authenticated/system-settings': typeof AuthenticatedSystemSettingsRouteRouteWithChildren
   '/(auth)/forgot-password': typeof authForgotPasswordRoute
+  '/(auth)/forgot-password-phone': typeof authForgotPasswordPhoneRoute
   '/(auth)/oauth': typeof authOauthRoute
   '/(auth)/otp': typeof authOtpRoute
   '/(auth)/register': typeof authRegisterRoute
@@ -594,6 +611,7 @@ export interface FileRoutesById {
   '/(errors)/404': typeof errors404Route
   '/(errors)/500': typeof errors500Route
   '/(errors)/503': typeof errors503Route
+  '/_authenticated/bind-phone': typeof AuthenticatedBindPhoneRoute
   '/_authenticated/chat2link': typeof AuthenticatedChat2linkRoute
   '/_authenticated/verify-identity': typeof AuthenticatedVerifyIdentityRoute
   '/oauth/$provider': typeof OauthProviderRoute
@@ -651,6 +669,7 @@ export interface FileRouteTypes {
     | '/user-agreement'
     | '/system-settings'
     | '/forgot-password'
+    | '/forgot-password-phone'
     | '/oauth'
     | '/otp'
     | '/register'
@@ -662,6 +681,7 @@ export interface FileRouteTypes {
     | '/404'
     | '/500'
     | '/503'
+    | '/bind-phone'
     | '/chat2link'
     | '/verify-identity'
     | '/oauth/$provider'
@@ -716,6 +736,7 @@ export interface FileRouteTypes {
     | '/privacy-policy'
     | '/user-agreement'
     | '/forgot-password'
+    | '/forgot-password-phone'
     | '/oauth'
     | '/otp'
     | '/register'
@@ -727,6 +748,7 @@ export interface FileRouteTypes {
     | '/404'
     | '/500'
     | '/503'
+    | '/bind-phone'
     | '/chat2link'
     | '/verify-identity'
     | '/oauth/$provider'
@@ -784,6 +806,7 @@ export interface FileRouteTypes {
     | '/user-agreement'
     | '/_authenticated/system-settings'
     | '/(auth)/forgot-password'
+    | '/(auth)/forgot-password-phone'
     | '/(auth)/oauth'
     | '/(auth)/otp'
     | '/(auth)/register'
@@ -795,6 +818,7 @@ export interface FileRouteTypes {
     | '/(errors)/404'
     | '/(errors)/500'
     | '/(errors)/503'
+    | '/_authenticated/bind-phone'
     | '/_authenticated/chat2link'
     | '/_authenticated/verify-identity'
     | '/oauth/$provider'
@@ -908,6 +932,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof authForgotPasswordRouteImport
       parentRoute: typeof authRouteRoute
     }
+    '/(auth)/forgot-password-phone': {
+      id: '/(auth)/forgot-password-phone'
+      path: '/forgot-password-phone'
+      fullPath: '/forgot-password-phone'
+      preLoaderRoute: typeof authForgotPasswordPhoneRouteImport
+      parentRoute: typeof authRouteRoute
+    }
     '/(auth)/oauth': {
       id: '/(auth)/oauth'
       path: '/oauth'
@@ -984,6 +1015,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/503'
       preLoaderRoute: typeof errors503RouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/bind-phone': {
+      id: '/_authenticated/bind-phone'
+      path: '/bind-phone'
+      fullPath: '/bind-phone'
+      preLoaderRoute: typeof AuthenticatedBindPhoneRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/chat2link': {
       id: '/_authenticated/chat2link'
@@ -1333,6 +1371,7 @@ declare module '@tanstack/react-router' {
 
 interface authRouteRouteChildren {
   authForgotPasswordRoute: typeof authForgotPasswordRoute
+  authForgotPasswordPhoneRoute: typeof authForgotPasswordPhoneRoute
   authOauthRoute: typeof authOauthRoute
   authOtpRoute: typeof authOtpRoute
   authRegisterRoute: typeof authRegisterRoute
@@ -1344,6 +1383,7 @@ interface authRouteRouteChildren {
 
 const authRouteRouteChildren: authRouteRouteChildren = {
   authForgotPasswordRoute: authForgotPasswordRoute,
+  authForgotPasswordPhoneRoute: authForgotPasswordPhoneRoute,
   authOauthRoute: authOauthRoute,
   authOtpRoute: authOtpRoute,
   authRegisterRoute: authRegisterRoute,
@@ -1422,6 +1462,7 @@ const AuthenticatedSystemSettingsRouteRouteWithChildren =
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedSystemSettingsRouteRoute: typeof AuthenticatedSystemSettingsRouteRouteWithChildren
+  AuthenticatedBindPhoneRoute: typeof AuthenticatedBindPhoneRoute
   AuthenticatedChat2linkRoute: typeof AuthenticatedChat2linkRoute
   AuthenticatedVerifyIdentityRoute: typeof AuthenticatedVerifyIdentityRoute
   AuthenticatedChatChatIdRoute: typeof AuthenticatedChatChatIdRoute
@@ -1451,6 +1492,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedSystemSettingsRouteRoute:
     AuthenticatedSystemSettingsRouteRouteWithChildren,
+  AuthenticatedBindPhoneRoute: AuthenticatedBindPhoneRoute,
   AuthenticatedChat2linkRoute: AuthenticatedChat2linkRoute,
   AuthenticatedVerifyIdentityRoute: AuthenticatedVerifyIdentityRoute,
   AuthenticatedChatChatIdRoute: AuthenticatedChatChatIdRoute,

@@ -231,12 +231,39 @@ func Register(c *gin.Context) {
 	}
 	user.Username = strings.TrimSpace(user.Username)
 	user.Email = model.NormalizeEmail(user.Email)
+	user.Phone = model.NormalizePhone(user.Phone)
 	if user.Username == "" {
 		common.ApiErrorT(c, "Invalid parameters")
 		return
 	}
 	if err := common.Validate.Struct(&user); err != nil {
 		common.ApiErrorT(c, "Invalid input {{error}}", map[string]any{"error": err.Error()})
+		return
+	}
+	// 手机号是账号必备属性：注册必须提供有效手机号并通过短信验证码校验
+	if !common.SmsVerificationEnabled {
+		common.ApiErrorT(c, "SMS verification has been disabled by administrator, registration requires a phone number")
+		return
+	}
+	phone, err := model.ValidatePhone(user.Phone)
+	if err != nil {
+		common.ApiErrorT(c, "Please enter a valid mainland China phone number")
+		return
+	}
+	if user.SmsCode == "" {
+		common.ApiErrorT(c, "Please enter the SMS verification code")
+		return
+	}
+	if !common.VerifyCodeWithKey(phone, user.SmsCode, common.PhoneVerificationPurpose) {
+		common.ApiErrorT(c, "Verification code is incorrect or has expired")
+		return
+	}
+	if err := model.EnsurePhoneAvailable(phone, 0); err != nil {
+		if errors.Is(err, model.ErrPhoneAlreadyTaken) {
+			common.ApiErrorT(c, "Phone number is already in use")
+			return
+		}
+		common.ApiErrorT(c, "Database error, please contact the administrator")
 		return
 	}
 	if common.EmailVerificationEnabled {
@@ -276,6 +303,7 @@ func Register(c *gin.Context) {
 	cleanUser := model.User{
 		Username:    user.Username,
 		Password:    user.Password,
+		Phone:       phone,
 		DisplayName: user.Username,
 		InviterId:   inviterId,
 		Role:        common.RoleCommonUser, // 明确设置角色为普通用户
@@ -1008,6 +1036,11 @@ func CreateUser(c *gin.Context) {
 		common.ApiErrorT(c, "Invalid parameters")
 		return
 	}
+	phone, phoneErr := model.ValidatePhone(user.Phone)
+	if phoneErr != nil {
+		common.ApiErrorT(c, "Please enter a valid mainland China phone number")
+		return
+	}
 	if err := common.Validate.Struct(&user); err != nil {
 		common.ApiErrorT(c, "Invalid input {{error}}", map[string]any{"error": err.Error()})
 		return
@@ -1037,18 +1070,26 @@ func CreateUser(c *gin.Context) {
 	cleanUser := model.User{
 		Username:    user.Username,
 		Password:    user.Password,
+		Phone:       phone,
 		DisplayName: user.DisplayName,
 		Role:        user.Role, // 保持管理员设置的角色
 	}
 	authzTouched := false
 	if err := model.DB.Transaction(func(tx *gorm.DB) error {
 		if err := cleanUser.InsertWithTx(tx, 0); err != nil {
+			if errors.Is(err, model.ErrPhoneAlreadyTaken) {
+				return model.ErrPhoneAlreadyTaken
+			}
 			return err
 		}
 		touched, err := updateAdminPermissionsForUserInTx(c, tx, cleanUser.Id, cleanUser.Role, user.AdminPermissions)
 		authzTouched = touched
 		return err
 	}); err != nil {
+		if errors.Is(err, model.ErrPhoneAlreadyTaken) {
+			common.ApiErrorT(c, "Phone number is already in use")
+			return
+		}
 		common.ApiError(c, err)
 		return
 	}
