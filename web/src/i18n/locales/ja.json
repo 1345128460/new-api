@@ -7998,10 +7998,6 @@
     "Daily per-user limit on verification sessions, guarding against ID enumeration and provider billing abuse.": "ユーザーごとの1日の認証セッション上限。番号列挙と課金不正を防ぎます。",
     "Enable enterprise business check": "法人登記照合を有効化",
     "After the face scan, the legal representative is checked against the enterprise registration record via a marketplace API.": "顔認証後、マーケットプレイスAPIで法定代表人と法人登記情報の一致を確認します。",
-    "Business check endpoint": "法人登記照合エンドポイント",
-    "Marketplace API URL queried with companyName, creditCode and legalPersonName parameters.": "companyName、creditCode、legalPersonName パラメータで呼び出すマーケットプレイス API の URL。",
-    "Business check AppCode": "法人登記照合 AppCode",
-    "The AppCode issued by the Aliyun Marketplace.": "Alibaba Cloud マーケットプレイスが発行する AppCode。",
     "Configuration status": "設定状況",
     "Credential configuration": "認証情報の設定",
     "Aliyun Access Key ID": "Alibaba Cloud Access Key ID",
@@ -8015,6 +8011,17 @@
     "This company is already verified on another account": "この企業は既に別のアカウントで認証済みです",
     "I have completed the verification": "認証を完了しました",
     "No verification result yet, please wait a moment and try again": "まだ結果が確認できません。しばらく待ってからもう一度お試しください",
-    "Save identity verification settings": "身分認証設定を保存"
+    "Save identity verification settings": "身分認証設定を保存",
+    "Business check scene code": "企業核驗用シーンコード",
+    "Custom scene code for the enterprise identity verification API, letters, digits and underscores only.": "企業身分認証APIのカスタムシーンコード。英数字とアンダースコアのみ使用できます。",
+    "Enterprise element verification type": "企業要素核驗タイプ",
+    "Four elements (name + credit code + legal person name + legal person ID)": "4要素（企業名 + 統一信用コード + 法人代表者名 + 法人代表者の身分証番号）",
+    "Three elements (name + credit code + legal person name)": "3要素（企業名 + 統一信用コード + 法人代表者名）",
+    "Two elements (name + credit code)": "2要素（企業名 + 統一信用コード）",
+    "Number of enterprise registration elements verified against the authority database; four elements also checks the legal person ID number.": "権威データベースと照合する企業登記要素の数。4要素では法人代表者の身分証番号も照合します。",
+    "The enterprise information does not match the registration record": "企業情報が登記情報と一致しません",
+    "The enterprise registration information was not found, please check the company name and credit code": "この企業の登記情報が見つかりません。企業名と統一信用コードをご確認ください",
+    "Enterprise verification failed due to a service configuration issue, please contact the administrator": "サービス設定の問題により企業認証に失敗しました。管理者にお問い合わせください",
+    "Enterprise information verification failed, please try again later": "企業情報の照合に失敗しました。後でもう一度お試しください"
   }
 }

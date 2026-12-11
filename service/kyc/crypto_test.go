@@ -109,13 +109,6 @@ func TestSetAndSnapshot(t *testing.T) {
 	assert.True(t, cfg.EnterpriseEnabled)
 }
 
-func TestMarketBizCheckPassed(t *testing.T) {
-	assert.True(t, marketBizCheckPassed(`{"success":true,"data":{}}`))
-	assert.True(t, marketBizCheckPassed(`{"code":"200"}`))
-	assert.False(t, marketBizCheckPassed(`{"success":false}`))
-	assert.False(t, marketBizCheckPassed(`not json`))
-}
-
 func TestConfigErrorImplementsError(t *testing.T) {
 	var err error = &ConfigError{Reason: "missing"}
 	assert.Equal(t, "missing", err.Error())

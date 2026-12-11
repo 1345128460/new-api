@@ -7998,10 +7998,6 @@
     "Daily per-user limit on verification sessions, guarding against ID enumeration and provider billing abuse.": "每使用者每日發起核身會話的次數上限，防止證件號枚舉與刷介面計費。",
     "Enable enterprise business check": "開啟企業工商核驗",
     "After the face scan, the legal representative is checked against the enterprise registration record via a marketplace API.": "刷臉通過後，透過市場類 API 核對法定代表人與企業工商登記資訊的一致性。",
-    "Business check endpoint": "工商核驗介面地址",
-    "Marketplace API URL queried with companyName, creditCode and legalPersonName parameters.": "市場 API 地址，以 companyName、creditCode、legalPersonName 參數呼叫。",
-    "Business check AppCode": "工商核驗 AppCode",
-    "The AppCode issued by the Aliyun Marketplace.": "阿里雲市場簽發的 AppCode。",
     "Configuration status": "配置狀態",
     "Credential configuration": "憑證配置",
     "Aliyun Access Key ID": "阿里雲 Access Key ID",
@@ -8015,6 +8011,17 @@
     "This company is already verified on another account": "該企業已在其他帳號完成認證",
     "I have completed the verification": "我已完成驗證",
     "No verification result yet, please wait a moment and try again": "暫未查詢到結果，請稍候再試",
-    "Save identity verification settings": "儲存實名認證設定"
+    "Save identity verification settings": "儲存實名認證設定",
+    "Business check scene code": "企業核驗場景碼",
+    "Custom scene code for the enterprise identity verification API, letters, digits and underscores only.": "企業身分辨識 API 的自訂場景碼，僅支援字母、數字和底線。",
+    "Enterprise element verification type": "企業要素核驗類型",
+    "Four elements (name + credit code + legal person name + legal person ID)": "四要素（企業名稱 + 信用代碼 + 負責人姓名 + 負責人身分證號）",
+    "Three elements (name + credit code + legal person name)": "三要素（企業名稱 + 信用代碼 + 負責人姓名）",
+    "Two elements (name + credit code)": "二要素（企業名稱 + 信用代碼）",
+    "Number of enterprise registration elements verified against the authority database; four elements also checks the legal person ID number.": "對照權威資料源核驗的企業登記要素數量；四要素會額外核驗負責人身分證號。",
+    "The enterprise information does not match the registration record": "企業資訊與工商登記資訊不一致",
+    "The enterprise registration information was not found, please check the company name and credit code": "未查詢到該企業的工商登記資訊，請核對公司名稱與統一社會信用代碼",
+    "Enterprise verification failed due to a service configuration issue, please contact the administrator": "企業核驗因服務設定問題失敗，請聯絡管理員",
+    "Enterprise information verification failed, please try again later": "企業資訊核驗失敗，請稍後重試"
   }
 }

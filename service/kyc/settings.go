@@ -20,10 +20,10 @@ type Config struct {
 	PersonalEnabled   bool
 	EnterpriseEnabled bool
 
-	BizCheckEnabled   bool
-	BizCheckEndpoint  string
-	BizCheckAppCode   string
-	MaxAttemptsPerDay int
+	BizCheckEnabled    bool
+	BizCheckSceneCode  string
+	BizCheckVerifyType string
+	MaxAttemptsPerDay  int
 }
 
 func defaultConfig() Config {
@@ -32,7 +32,11 @@ func defaultConfig() Config {
 		PersonalEnabled:   true,
 		EnterpriseEnabled: false,
 		BizCheckEnabled:   true,
-		MaxAttemptsPerDay: 5,
+		// Four-element check (company name + credit code + legal person
+		// name + legal person ID number); switch to ENT_3META for entity
+		// types the four-element check does not cover.
+		BizCheckVerifyType: "ENT_4META",
+		MaxAttemptsPerDay:  5,
 	}
 }
 
@@ -59,10 +63,16 @@ func Set(key, value string) {
 	case "KYCSceneId":
 		sceneId, _ := strconv.ParseInt(strings.TrimSpace(value), 10, 64)
 		settings.SceneId = sceneId
-	case "KYCBizCheckEndpoint":
-		settings.BizCheckEndpoint = value
-	case "KYCBizCheckAppCode":
-		settings.BizCheckAppCode = value
+	case "KYCBizCheckSceneCode":
+		settings.BizCheckSceneCode = strings.TrimSpace(value)
+	case "KYCBizCheckVerifyType":
+		value = strings.TrimSpace(value)
+		switch value {
+		case "ENT_2META", "ENT_3META", "ENT_4META":
+			settings.BizCheckVerifyType = value
+		default:
+			settings.BizCheckVerifyType = defaultConfig().BizCheckVerifyType
+		}
 	case "KYCMaxAttemptsPerDay":
 		attempts, _ := strconv.Atoi(value)
 		if attempts > 0 {

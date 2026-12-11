@@ -33,6 +33,13 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { api } from '@/lib/api'
 
@@ -60,8 +67,8 @@ const kycSchema = z.object({
   KYCSceneId: z.string(),
   KYCMaxAttemptsPerDay: z.number().int().min(1).max(1000),
   KYCBizCheckEnabled: z.boolean(),
-  KYCBizCheckEndpoint: z.string(),
-  KYCBizCheckAppCode: z.string(),
+  KYCBizCheckSceneCode: z.string(),
+  KYCBizCheckVerifyType: z.string(),
   KYCAccessKeyId: z.string(),
   KYCAccessKeySecret: z.string(),
   KYCAesKey: z.string(),
@@ -407,16 +414,16 @@ export function KycSettingsSection({ defaultValues }: KycSectionProps) {
               <div className='grid gap-4 md:grid-cols-2'>
                 <FormField
                   control={form.control}
-                  name='KYCBizCheckEndpoint'
+                  name='KYCBizCheckSceneCode'
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>{t('Business check endpoint')}</FormLabel>
+                      <FormLabel>{t('Business check scene code')}</FormLabel>
                       <FormControl>
-                        <Input {...field} />
+                        <Input {...field} placeholder='enterprise_kyc' />
                       </FormControl>
                       <FormDescription>
                         {t(
-                          'Marketplace API URL queried with companyName, creditCode and legalPersonName parameters.'
+                          'Custom scene code for the enterprise identity verification API, letters, digits and underscores only.'
                         )}
                       </FormDescription>
                       <FormMessage />
@@ -426,15 +433,51 @@ export function KycSettingsSection({ defaultValues }: KycSectionProps) {
 
                 <FormField
                   control={form.control}
-                  name='KYCBizCheckAppCode'
+                  name='KYCBizCheckVerifyType'
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>{t('Business check AppCode')}</FormLabel>
+                      <FormLabel>
+                        {t('Enterprise element verification type')}
+                      </FormLabel>
                       <FormControl>
-                        <Input type='password' {...field} />
+                        <Select
+                          items={[
+                            {
+                              value: 'ENT_4META',
+                              label: t('Four elements (name + credit code + legal person name + legal person ID)'),
+                            },
+                            {
+                              value: 'ENT_3META',
+                              label: t('Three elements (name + credit code + legal person name)'),
+                            },
+                            {
+                              value: 'ENT_2META',
+                              label: t('Two elements (name + credit code)'),
+                            },
+                          ]}
+                          value={field.value}
+                          onValueChange={field.onChange}
+                        >
+                          <SelectTrigger className='w-full'>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value='ENT_4META'>
+                              {t('Four elements (name + credit code + legal person name + legal person ID)')}
+                            </SelectItem>
+                            <SelectItem value='ENT_3META'>
+                              {t('Three elements (name + credit code + legal person name)')}
+                            </SelectItem>
+                            <SelectItem value='ENT_2META'>
+                              {t('Two elements (name + credit code)')}
+                            </SelectItem>
+                          </SelectContent>
+                        </Select>
                       </FormControl>
                       <FormDescription>
-                        {t('The AppCode issued by the Aliyun Marketplace.')}
+                        {t(
+                          'Number of enterprise registration elements verified against the authority database; four elements also checks the legal person ID number.'
+                        )}
                       </FormDescription>
                       <FormMessage />
                     </FormItem>

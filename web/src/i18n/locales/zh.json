@@ -7998,10 +7998,6 @@
     "Daily per-user limit on verification sessions, guarding against ID enumeration and provider billing abuse.": "每用户每日发起核身会话的次数上限，防止证件号枚举与刷接口计费。",
     "Enable enterprise business check": "开启企业工商核验",
     "After the face scan, the legal representative is checked against the enterprise registration record via a marketplace API.": "刷脸通过后，通过市场类 API 核对法定代表人与企业工商登记信息的一致性。",
-    "Business check endpoint": "工商核验接口地址",
-    "Marketplace API URL queried with companyName, creditCode and legalPersonName parameters.": "市场 API 地址，以 companyName、creditCode、legalPersonName 参数调用。",
-    "Business check AppCode": "工商核验 AppCode",
-    "The AppCode issued by the Aliyun Marketplace.": "阿里云市场签发的 AppCode。",
     "Configuration status": "配置状态",
     "Credential configuration": "凭证配置",
     "Aliyun Access Key ID": "阿里云 Access Key ID",
@@ -8015,6 +8011,17 @@
     "This company is already verified on another account": "该企业已在其他账号完成认证",
     "I have completed the verification": "我已完成验证",
     "No verification result yet, please wait a moment and try again": "暂未查询到结果，请稍候再试",
-    "Save identity verification settings": "保存实名认证设置"
+    "Save identity verification settings": "保存实名认证设置",
+    "Business check scene code": "企业核验场景码",
+    "Custom scene code for the enterprise identity verification API, letters, digits and underscores only.": "企业身份识别 API 的自定义场景码，仅支持字母、数字和下划线。",
+    "Enterprise element verification type": "企业要素核验类型",
+    "Four elements (name + credit code + legal person name + legal person ID)": "四要素（企业名称 + 信用代码 + 法人姓名 + 法人身份证号）",
+    "Three elements (name + credit code + legal person name)": "三要素（企业名称 + 信用代码 + 法人姓名）",
+    "Two elements (name + credit code)": "二要素（企业名称 + 信用代码）",
+    "Number of enterprise registration elements verified against the authority database; four elements also checks the legal person ID number.": "对照权威数据源核验的企业登记要素数量；四要素会额外核验法人身份证号。",
+    "The enterprise information does not match the registration record": "企业信息与工商登记信息不一致",
+    "The enterprise registration information was not found, please check the company name and credit code": "未查询到该企业的工商登记信息，请核对公司名称与统一社会信用代码",
+    "Enterprise verification failed due to a service configuration issue, please contact the administrator": "企业核验因服务配置问题失败，请联系管理员",
+    "Enterprise information verification failed, please try again later": "企业信息核验失败，请稍后重试"
   }
 }

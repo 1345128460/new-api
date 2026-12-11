@@ -7998,10 +7998,6 @@
     "Daily per-user limit on verification sessions, guarding against ID enumeration and provider billing abuse.": "Limite quotidienne par utilisateur des sessions de vérification, contre l’énumération d’identifiants et l’abus de facturation.",
     "Enable enterprise business check": "Activer la vérification d’enregistrement d’entreprise",
     "After the face scan, the legal representative is checked against the enterprise registration record via a marketplace API.": "Après la reconnaissance faciale, le représentant légal est vérifié auprès du registre d’entreprise via une API.",
-    "Business check endpoint": "Point de terminaison de vérification d’entreprise",
-    "Marketplace API URL queried with companyName, creditCode and legalPersonName parameters.": "URL de l’API appelée avec les paramètres companyName, creditCode et legalPersonName.",
-    "Business check AppCode": "AppCode de vérification d’entreprise",
-    "The AppCode issued by the Aliyun Marketplace.": "L’AppCode émis par la Marketplace Aliyun.",
     "Configuration status": "État de la configuration",
     "Credential configuration": "Configuration des identifiants",
     "Aliyun Access Key ID": "Aliyun Access Key ID",
@@ -8015,6 +8011,17 @@
     "This company is already verified on another account": "Cette entreprise est déjà vérifiée sur un autre compte",
     "I have completed the verification": "J'ai terminé la vérification",
     "No verification result yet, please wait a moment and try again": "Aucun résultat pour le moment, veuillez patienter et réessayer",
-    "Save identity verification settings": "Enregistrer les paramètres de vérification d'identité"
+    "Save identity verification settings": "Enregistrer les paramètres de vérification d'identité",
+    "Business check scene code": "Code de scène de vérification d'entreprise",
+    "Custom scene code for the enterprise identity verification API, letters, digits and underscores only.": "Code de scène personnalisé pour l'API de vérification d'identité d'entreprise, lettres, chiffres et underscores uniquement.",
+    "Enterprise element verification type": "Type de vérification des éléments d'entreprise",
+    "Four elements (name + credit code + legal person name + legal person ID)": "Quatre éléments (nom + code crédit + nom du représentant légal + ID du représentant légal)",
+    "Three elements (name + credit code + legal person name)": "Trois éléments (nom + code crédit + nom du représentant légal)",
+    "Two elements (name + credit code)": "Deux éléments (nom + code crédit)",
+    "Number of enterprise registration elements verified against the authority database; four elements also checks the legal person ID number.": "Nombre d'éléments d'enregistrement d'entreprise vérifiés auprès de la base de données officielle ; quatre éléments vérifie aussi l'ID du représentant légal.",
+    "The enterprise information does not match the registration record": "Les informations de l'entreprise ne correspondent pas au registre",
+    "The enterprise registration information was not found, please check the company name and credit code": "Les informations d'enregistrement de l'entreprise n'ont pas été trouvées, veuillez vérifier le nom et le code crédit",
+    "Enterprise verification failed due to a service configuration issue, please contact the administrator": "La vérification d'entreprise a échoué en raison d'un problème de configuration du service, veuillez contacter l'administrateur",
+    "Enterprise information verification failed, please try again later": "La vérification des informations de l'entreprise a échoué, veuillez réessayer plus tard"
   }
 }

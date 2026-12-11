@@ -3,9 +3,12 @@ package controller
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
@@ -474,7 +477,16 @@ func settleSession(ctx context.Context, userId int, session *model.UserVerificat
 		}
 		if err := checker.Check(ctx, bizReq); err != nil {
 			common.SysError(common.LogText("KYC enterprise business check failed for user %d: %v", userId, err))
-			_ = model.UpdateUserVerificationSessionStatus(session.Id, model.VerificationSessionFailed, "BIZ_CHECK_FAILED")
+			switch {
+			case errors.Is(err, kyc.ErrBizCheckMismatch):
+				_ = model.UpdateUserVerificationSessionStatus(session.Id, model.VerificationSessionFailed, "BIZ_CHECK_MISMATCH")
+			case errors.Is(err, kyc.ErrBizCheckNotFound):
+				_ = model.UpdateUserVerificationSessionStatus(session.Id, model.VerificationSessionFailed, "BIZ_CHECK_NOT_FOUND")
+			case errors.Is(err, kyc.ErrBizCheckForbidden):
+				_ = model.UpdateUserVerificationSessionStatus(session.Id, model.VerificationSessionFailed, "BIZ_CHECK_FORBIDDEN")
+			default:
+				_ = model.UpdateUserVerificationSessionStatus(session.Id, model.VerificationSessionFailed, "BIZ_CHECK_FAILED")
+			}
 			return
 		}
 	}
@@ -518,6 +530,8 @@ func buildBizCheckRequest(session *model.UserVerificationSession) (*kyc.BizCheck
 		CreditCode:          creditCode,
 		LegalPersonName:     legalPersonName,
 		LegalPersonIdNumber: legalPersonId,
+		BizId:               fmt.Sprintf("NAPI%d%d", session.Id, time.Now().UnixMilli()),
+		MerchantUserId:      strconv.Itoa(session.UserId),
 	}, nil
 }
 

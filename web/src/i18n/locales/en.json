@@ -7998,10 +7998,6 @@
     "Daily per-user limit on verification sessions, guarding against ID enumeration and provider billing abuse.": "Daily per-user limit on verification sessions, guarding against ID enumeration and provider billing abuse.",
     "Enable enterprise business check": "Enable enterprise business check",
     "After the face scan, the legal representative is checked against the enterprise registration record via a marketplace API.": "After the face scan, the legal representative is checked against the enterprise registration record via a marketplace API.",
-    "Business check endpoint": "Business check endpoint",
-    "Marketplace API URL queried with companyName, creditCode and legalPersonName parameters.": "Marketplace API URL queried with companyName, creditCode and legalPersonName parameters.",
-    "Business check AppCode": "Business check AppCode",
-    "The AppCode issued by the Aliyun Marketplace.": "The AppCode issued by the Aliyun Marketplace.",
     "Configuration status": "Configuration status",
     "Credential configuration": "Credential configuration",
     "Aliyun Access Key ID": "Aliyun Access Key ID",
@@ -8015,6 +8011,17 @@
     "This company is already verified on another account": "This company is already verified on another account",
     "I have completed the verification": "I have completed the verification",
     "No verification result yet, please wait a moment and try again": "No verification result yet, please wait a moment and try again",
-    "Save identity verification settings": "Save identity verification settings"
+    "Save identity verification settings": "Save identity verification settings",
+    "Business check scene code": "Business check scene code",
+    "Custom scene code for the enterprise identity verification API, letters, digits and underscores only.": "Custom scene code for the enterprise identity verification API, letters, digits and underscores only.",
+    "Enterprise element verification type": "Enterprise element verification type",
+    "Four elements (name + credit code + legal person name + legal person ID)": "Four elements (name + credit code + legal person name + legal person ID)",
+    "Three elements (name + credit code + legal person name)": "Three elements (name + credit code + legal person name)",
+    "Two elements (name + credit code)": "Two elements (name + credit code)",
+    "Number of enterprise registration elements verified against the authority database; four elements also checks the legal person ID number.": "Number of enterprise registration elements verified against the authority database; four elements also checks the legal person ID number.",
+    "The enterprise information does not match the registration record": "The enterprise information does not match the registration record",
+    "The enterprise registration information was not found, please check the company name and credit code": "The enterprise registration information was not found, please check the company name and credit code",
+    "Enterprise verification failed due to a service configuration issue, please contact the administrator": "Enterprise verification failed due to a service configuration issue, please contact the administrator",
+    "Enterprise information verification failed, please try again later": "Enterprise information verification failed, please try again later"
   }
 }

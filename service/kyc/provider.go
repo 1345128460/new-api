@@ -2,14 +2,13 @@ package kyc
 
 import (
 	"context"
+	"errors"
 	"fmt"
-	"io"
-	"net/http"
-	"net/url"
 	"strings"
 	"sync"
 	"time"
 
+	cloudauth "github.com/alibabacloud-go/cloudauth-20221125/client"
 	openapiutil "github.com/alibabacloud-go/darabonba-openapi/v2/utils"
 	saf "github.com/alibabacloud-go/saf-20190521/v4/client"
 	dara "github.com/alibabacloud-go/tea/dara"
@@ -73,7 +72,19 @@ type BizCheckRequest struct {
 	CreditCode          string
 	LegalPersonName     string
 	LegalPersonIdNumber string
+	// BizId is the unique merchant-side request id and MerchantUserId the
+	// numeric dashboard user id, both required by the provider for tracing.
+	BizId          string
+	MerchantUserId string
 }
+
+// Deterministic business-check outcomes, mapped by the settlement layer to
+// user-visible failure codes.
+var (
+	ErrBizCheckMismatch  = errors.New("enterprise information does not match the registration record")
+	ErrBizCheckNotFound  = errors.New("enterprise registration information was not found")
+	ErrBizCheckForbidden = errors.New("business check service rejected the credentials")
+)
 
 var (
 	providerOnce sync.Once
@@ -97,13 +108,10 @@ func GetProvider() (Provider, error) {
 func GetBizChecker() (BizChecker, error) {
 	bizOnce.Do(func() {
 		cfg := Snapshot()
-		if !cfg.BizCheckEnabled {
+		if !BizCheckEnabled() {
 			return
 		}
-		if cfg.BizCheckEndpoint == "" || cfg.BizCheckAppCode == "" {
-			return
-		}
-		bizInst = &marketBizChecker{cfg: cfg}
+		bizInst = &entBizChecker{cfg: cfg}
 	})
 	return bizInst, nil
 }
@@ -111,7 +119,7 @@ func GetBizChecker() (BizChecker, error) {
 // BizCheckEnabled reports whether the business check will actually run.
 func BizCheckEnabled() bool {
 	cfg := Snapshot()
-	return cfg.BizCheckEnabled && cfg.BizCheckEndpoint != "" && cfg.BizCheckAppCode != ""
+	return cfg.BizCheckEnabled && cfg.BizCheckSceneCode != ""
 }
 
 // ---------------------------------------------------------------------------
@@ -278,6 +286,10 @@ var subCodeReasons = map[string]string{
 	"VERIFICATION_NOT_PASSED":   "Face verification did not pass, please try again",
 	"IDENTITY_ALREADY_VERIFIED": "This identity is already verified on another account",
 	"COMPANY_ALREADY_VERIFIED":  "This company is already verified on another account",
+	"BIZ_CHECK_MISMATCH":        "The enterprise information does not match the registration record",
+	"BIZ_CHECK_NOT_FOUND":       "The enterprise registration information was not found, please check the company name and credit code",
+	"BIZ_CHECK_FORBIDDEN":       "Enterprise verification failed due to a service configuration issue, please contact the administrator",
+	"BIZ_CHECK_FAILED":          "Enterprise information verification failed, please try again later",
 	"CERT_NOT_MATCH":            "Identity information does not match, please check your name and ID number",
 	"CERT_INFO_INVALID":         "Identity information is invalid, please check your name and ID number",
 	"FACE_NOT_MATCH":            "Face verification failed, the scanned face does not match the ID record",
@@ -300,61 +312,79 @@ func ReasonForSubCode(subCode string) string {
 
 // ---------------------------------------------------------------------------
 
-// marketBizChecker calls an Aliyun Marketplace (AppCode) style three-element
-// enterprise verification API: GET endpoint with query parameters and an
-// `Authorization: APPCODE ...` header. The endpoint must be purchased from
-// the marketplace and its parameter names follow the marketplace convention
-// (companyName / creditCode / legalPersonName).
-type marketBizChecker struct {
+// entBizChecker runs Aliyun's enterprise identity verification
+// (EntElementVerifyV2, cloudauth.aliyuncs.com): it checks that the company
+// name, unified social credit code and — depending on the configured
+// InfoVerifyType — the legal person's name and ID number match the
+// registration record. It shares the KYC AccessKey credentials with the
+// face-verification provider.
+type entBizChecker struct {
 	cfg Config
 }
 
-func (m *marketBizChecker) Check(ctx context.Context, req *BizCheckRequest) error {
-	endpoint, err := url.Parse(m.cfg.BizCheckEndpoint)
+func (e *entBizChecker) client() (*cloudauth.Client, error) {
+	accessKeyId, accessKeySecret, err := aliyunCredentials()
 	if err != nil {
-		return fmt.Errorf("invalid KYCBizCheckEndpoint: %w", err)
+		return nil, err
 	}
-	query := endpoint.Query()
-	query.Set("companyName", req.CompanyName)
-	query.Set("creditCode", req.CreditCode)
-	query.Set("legalPersonName", req.LegalPersonName)
-	endpoint.RawQuery = query.Encode()
-
-	httpReq, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint.String(), nil)
-	if err != nil {
-		return err
+	config := &openapiutil.Config{
+		AccessKeyId:     dara.String(accessKeyId),
+		AccessKeySecret: dara.String(accessKeySecret),
+		Endpoint:        dara.String("cloudauth.aliyuncs.com"),
 	}
-	httpReq.Header.Set("Authorization", "APPCODE "+m.cfg.BizCheckAppCode)
-	httpClient := &http.Client{Timeout: 15 * time.Second}
-	resp, err := httpClient.Do(httpReq)
-	if err != nil {
-		return fmt.Errorf("business check request failed: %w", err)
-	}
-	defer resp.Body.Close()
-	body, err := io.ReadAll(io.LimitReader(resp.Body, 64*1024))
-	if err != nil {
-		return err
-	}
-	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("business check service returned HTTP %d", resp.StatusCode)
-	}
-	if !marketBizCheckPassed(string(body)) {
-		return fmt.Errorf("legal representative does not match the registered legal representative of this company")
-	}
-	return nil
+	return cloudauth.NewClient(config)
 }
 
-// marketBizCheckPassed interprets the marketplace response: success is either
-// {"success":true,...} or {"code":"200",...}.
-func marketBizCheckPassed(body string) bool {
-	trimmed := strings.TrimSpace(body)
-	if strings.Contains(trimmed, "\"success\":true") || strings.Contains(trimmed, "\"success\": true") {
-		return true
+func (e *entBizChecker) Check(ctx context.Context, req *BizCheckRequest) error {
+	verifyType := e.cfg.BizCheckVerifyType
+	if verifyType == "" {
+		verifyType = defaultConfig().BizCheckVerifyType
 	}
-	if strings.Contains(trimmed, "\"code\":\"200\"") || strings.Contains(trimmed, "\"code\": \"200\"") ||
-		strings.Contains(trimmed, "\"code\":\"0\"") || strings.Contains(trimmed, "\"code\": \"0\"") {
-		return true
+	request := &cloudauth.EntElementVerifyV2Request{
+		SceneCode:         dara.String(e.cfg.BizCheckSceneCode),
+		MerchantBizId:     dara.String(req.BizId),
+		MerchantUserId:    dara.String(req.MerchantUserId),
+		UserAuthorization: dara.String("1"),
+		InfoVerifyType:    dara.String(verifyType),
+		EntName:           dara.String(req.CompanyName),
+		LicenseNo:         dara.String(req.CreditCode),
 	}
-	common.SysError(common.LogText("KYC business check response not recognized: %s", trimmed))
-	return false
+	if verifyType != "ENT_2META" {
+		request.LegalPersonName = dara.String(req.LegalPersonName)
+	}
+	if verifyType == "ENT_4META" {
+		request.LegalPersonCertNo = dara.String(req.LegalPersonIdNumber)
+	}
+	client, err := e.client()
+	if err != nil {
+		return err
+	}
+	response, err := client.EntElementVerifyV2WithOptions(request, runtimeOptions(ctx))
+	if err != nil {
+		return err
+	}
+	body := response.GetBody()
+	if body == nil || body.Code == nil || *body.Code != "Success" {
+		message := "unknown provider error"
+		if body != nil && body.Message != nil {
+			message = *body.Message
+		}
+		if strings.Contains(message, "AccessDenied") || strings.Contains(message, "Forbidden") {
+			return ErrBizCheckForbidden
+		}
+		return fmt.Errorf("EntElementVerifyV2 failed: %s", message)
+	}
+	result := body.Result
+	if result == nil || result.BizCode == nil {
+		return fmt.Errorf("EntElementVerifyV2 returned no result")
+	}
+	switch *result.BizCode {
+	case "1":
+		return nil
+	case "2":
+		common.SysError(common.LogText("KYC business check mismatch: %s", deref(result.ReasonDetail)))
+		return ErrBizCheckMismatch
+	default:
+		return ErrBizCheckNotFound
+	}
 }

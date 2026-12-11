@@ -7998,10 +7998,6 @@
     "Daily per-user limit on verification sessions, guarding against ID enumeration and provider billing abuse.": "Дневной лимит сессий проверки на пользователя от перебора номеров и накрутки биллинга.",
     "Enable enterprise business check": "Включить проверку регистрации компании",
     "After the face scan, the legal representative is checked against the enterprise registration record via a marketplace API.": "После проверки по лицу законный представитель сверяется с реестром компании через API.",
-    "Business check endpoint": "Адрес API проверки компании",
-    "Marketplace API URL queried with companyName, creditCode and legalPersonName parameters.": "URL API, вызываемой с параметрами companyName, creditCode и legalPersonName.",
-    "Business check AppCode": "AppCode проверки компании",
-    "The AppCode issued by the Aliyun Marketplace.": "AppCode, выданный маркетплейсом Aliyun.",
     "Configuration status": "Состояние конфигурации",
     "Credential configuration": "Настройка учётных данных",
     "Aliyun Access Key ID": "Aliyun Access Key ID",
@@ -8015,6 +8011,17 @@
     "This company is already verified on another account": "Эта компания уже подтверждена в другом аккаунте",
     "I have completed the verification": "Я завершил проверку",
     "No verification result yet, please wait a moment and try again": "Результат пока не получен, подождите и попробуйте снова",
-    "Save identity verification settings": "Сохранить настройки проверки личности"
+    "Save identity verification settings": "Сохранить настройки проверки личности",
+    "Business check scene code": "Код сценария проверки компании",
+    "Custom scene code for the enterprise identity verification API, letters, digits and underscores only.": "Пользовательский код сценария для API проверки компании: только буквы, цифры и подчёркивания.",
+    "Enterprise element verification type": "Тип проверки реквизитов компании",
+    "Four elements (name + credit code + legal person name + legal person ID)": "Четыре реквизита (название + кредитный код + ФИО руководителя + ID руководителя)",
+    "Three elements (name + credit code + legal person name)": "Три реквизита (название + кредитный код + ФИО руководителя)",
+    "Two elements (name + credit code)": "Два реквизита (название + кредитный код)",
+    "Number of enterprise registration elements verified against the authority database; four elements also checks the legal person ID number.": "Количество регистрационных реквизитов компании, проверяемых по официальной базе; при четырёх реквизитах также проверяется ID руководителя.",
+    "The enterprise information does not match the registration record": "Данные компании не совпадают с регистрационными записями",
+    "The enterprise registration information was not found, please check the company name and credit code": "Регистрационные данные компании не найдены, проверьте название и кредитный код",
+    "Enterprise verification failed due to a service configuration issue, please contact the administrator": "Проверка компании не выполнена из-за проблемы с настройкой сервиса, обратитесь к администратору",
+    "Enterprise information verification failed, please try again later": "Проверка данных компании не удалась, попробуйте позже"
   }
 }

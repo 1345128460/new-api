@@ -64,8 +64,8 @@ func InitOptionMap() {
 	common.OptionMap["KYCProvider"] = "aliyun"
 	common.OptionMap["KYCSceneId"] = ""
 	common.OptionMap["KYCBizCheckEnabled"] = "true"
-	common.OptionMap["KYCBizCheckEndpoint"] = ""
-	common.OptionMap["KYCBizCheckAppCode"] = ""
+	common.OptionMap["KYCBizCheckSceneCode"] = ""
+	common.OptionMap["KYCBizCheckVerifyType"] = "ENT_4META"
 	common.OptionMap["KYCMaxAttemptsPerDay"] = "5"
 	common.OptionMap["KYCAccessKeyId"] = ""
 	common.OptionMap["KYCAccessKeySecret"] = ""
@@ -556,9 +556,9 @@ func updateOptionMap(key string, value string) (err error) {
 		kyc.Set(key, value)
 	case "KYCSceneId":
 		kyc.Set(key, value)
-	case "KYCBizCheckEndpoint":
+	case "KYCBizCheckSceneCode":
 		kyc.Set(key, value)
-	case "KYCBizCheckAppCode":
+	case "KYCBizCheckVerifyType":
 		kyc.Set(key, value)
 	case "KYCAccessKeyId":
 		kyc.Set(key, value)

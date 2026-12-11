@@ -170,8 +170,8 @@ export type AuthSettings = {
   KYCSceneId: string
   KYCMaxAttemptsPerDay: number
   KYCBizCheckEnabled: boolean
-  KYCBizCheckEndpoint: string
-  KYCBizCheckAppCode: string
+  KYCBizCheckSceneCode: string
+  KYCBizCheckVerifyType: string
   KYCAccessKeyId: string
   KYCAccessKeySecret: string
   KYCAesKey: string

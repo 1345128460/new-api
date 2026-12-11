@@ -7998,10 +7998,6 @@
     "Daily per-user limit on verification sessions, guarding against ID enumeration and provider billing abuse.": "Giới hạn phiên xác minh mỗi ngày cho từng người, chống liệt kê số giấy tờ và lạm dụng tính phí.",
     "Enable enterprise business check": "Bật đối chiếu đăng ký doanh nghiệp",
     "After the face scan, the legal representative is checked against the enterprise registration record via a marketplace API.": "Sau khi quét mặt, người đại diện được đối chiếu với hồ sơ đăng ký doanh nghiệp qua API.",
-    "Business check endpoint": "Điểm cuối đối chiếu doanh nghiệp",
-    "Marketplace API URL queried with companyName, creditCode and legalPersonName parameters.": "URL API gọi với tham số companyName, creditCode, legalPersonName.",
-    "Business check AppCode": "AppCode đối chiếu doanh nghiệp",
-    "The AppCode issued by the Aliyun Marketplace.": "AppCode do Aliyun Marketplace cấp.",
     "Configuration status": "Trạng thái cấu hình",
     "Credential configuration": "Cấu hình thông tin xác thực",
     "Aliyun Access Key ID": "Aliyun Access Key ID",
@@ -8015,6 +8011,17 @@
     "This company is already verified on another account": "Doanh nghiệp này đã được xác minh trên tài khoản khác",
     "I have completed the verification": "Tôi đã hoàn tất xác minh",
     "No verification result yet, please wait a moment and try again": "Chưa có kết quả xác minh, vui lòng đợi một lúc rồi thử lại",
-    "Save identity verification settings": "Lưu cài đặt xác minh danh tính"
+    "Save identity verification settings": "Lưu cài đặt xác minh danh tính",
+    "Business check scene code": "Mã kịch bản kiểm tra doanh nghiệp",
+    "Custom scene code for the enterprise identity verification API, letters, digits and underscores only.": "Mã kịch bản tùy chỉnh cho API xác thực danh tính doanh nghiệp, chỉ gồm chữ cái, chữ số và dấu gạch dưới.",
+    "Enterprise element verification type": "Loại xác minh thông tin doanh nghiệp",
+    "Four elements (name + credit code + legal person name + legal person ID)": "Bốn thông tin (tên + mã số thuế + tên người đại diện + số CMND người đại diện)",
+    "Three elements (name + credit code + legal person name)": "Ba thông tin (tên + mã số thuế + tên người đại diện)",
+    "Two elements (name + credit code)": "Hai thông tin (tên + mã số thuế)",
+    "Number of enterprise registration elements verified against the authority database; four elements also checks the legal person ID number.": "Số thông tin đăng ký doanh nghiệp được đối chiếu với cơ sở dữ liệu chính thống; bốn thông tin sẽ kiểm tra cả số CMND người đại diện.",
+    "The enterprise information does not match the registration record": "Thông tin doanh nghiệp không khớp với hồ sơ đăng ký",
+    "The enterprise registration information was not found, please check the company name and credit code": "Không tìm thấy hồ sơ đăng ký doanh nghiệp, vui lòng kiểm tra tên công ty và mã số thuế",
+    "Enterprise verification failed due to a service configuration issue, please contact the administrator": "Xác minh doanh nghiệp thất bại do lỗi cấu hình dịch vụ, vui lòng liên hệ quản trị viên",
+    "Enterprise information verification failed, please try again later": "Xác minh thông tin doanh nghiệp thất bại, vui lòng thử lại sau"
   }
 }
