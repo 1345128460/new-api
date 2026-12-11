@@ -496,7 +496,7 @@ export function SignUpForm({
         {/* Submit Button */}
         <Button
           type='submit'
-          className='mt-2 w-full justify-center gap-2'
+          className='mt-2 w-full justify-center gap-2 bg-gradient-to-r from-[#0a1f1e] via-[#0d3b38] to-[#0f766e] text-white shadow-[0_14px_30px_-12px_rgba(13,59,56,0.6)] hover:brightness-110 dark:from-teal-900 dark:via-teal-800 dark:to-teal-600'
           disabled={
             isLoading ||
             (requiresLegalConsent && !agreedToLegal) ||

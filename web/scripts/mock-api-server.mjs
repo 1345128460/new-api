@@ -43,6 +43,7 @@ const status = {
   register_enabled: true,
   password_login_enabled: true,
   password_register_enabled: true,
+  sms_verification: true,
   announcements_enabled: false,
   setup: true,
   quota_per_unit: 500000,

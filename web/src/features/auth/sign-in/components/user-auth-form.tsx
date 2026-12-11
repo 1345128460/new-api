@@ -46,6 +46,7 @@ import { loginFormSchema, PHONE_REGEX } from '@/features/auth/constants'
 import { useAuthRedirect } from '@/features/auth/hooks/use-auth-redirect'
 import { useSmsVerification } from '@/features/auth/hooks/use-sms-verification'
 import { useTurnstile } from '@/features/auth/hooks/use-turnstile'
+import { getAffiliateCode } from '@/features/auth/lib/storage'
 import { beginPasskeyLogin, finishPasskeyLogin } from '@/features/auth/passkey'
 import {
   requestPasskeyAssertion,
@@ -59,7 +60,6 @@ import { handleServerError } from '@/lib/handle-server-error'
 import { isPasskeySupported as detectPasskeySupport } from '@/lib/passkey'
 import { AuthOperationError } from '@/lib/secure-verification'
 import { createServerError } from '@/lib/server-error-message'
-import { getAffiliateCode } from '@/features/auth/lib/storage'
 import { cn } from '@/lib/utils'
 
 export function UserAuthForm({
@@ -100,7 +100,16 @@ export function UserAuthForm({
   const smsLoginEnabled = Boolean(
     status?.sms_verification ?? status?.data?.sms_verification
   )
-  const [loginMode, setLoginMode] = useState<'password' | 'sms'>('password')
+  const [loginMode, setLoginMode] = useState<'password' | 'sms'>(
+    smsLoginEnabled ? 'sms' : 'password'
+  )
+
+  // Sync the default mode once the status request resolves after mount.
+  useEffect(() => {
+    if (smsLoginEnabled) {
+      setLoginMode((mode) => (mode === 'password' ? 'sms' : mode))
+    }
+  }, [smsLoginEnabled])
   const [smsPhone, setSmsPhone] = useState('')
   const [smsCode, setSmsCode] = useState('')
   const {
@@ -425,16 +434,7 @@ export function UserAuthForm({
         {hasAlternativeLogin && alternativeLoginMethods}
 
         {passwordLoginEnabled && smsLoginEnabled && (
-          <div className='flex gap-1 rounded-lg bg-muted p-1'>
-            <Button
-              type='button'
-              variant={loginMode === 'password' ? 'outline' : 'ghost'}
-              size='sm'
-              className='flex-1'
-              onClick={() => setLoginMode('password')}
-            >
-              {t('Password login')}
-            </Button>
+          <div className='bg-muted flex gap-1 rounded-lg p-1'>
             <Button
               type='button'
               variant={loginMode === 'sms' ? 'outline' : 'ghost'}
@@ -442,7 +442,16 @@ export function UserAuthForm({
               className='flex-1'
               onClick={() => setLoginMode('sms')}
             >
-              {t('SMS code login')}
+              {t('Phone number login')}
+            </Button>
+            <Button
+              type='button'
+              variant={loginMode === 'password' ? 'outline' : 'ghost'}
+              size='sm'
+              className='flex-1'
+              onClick={() => setLoginMode('password')}
+            >
+              {t('Account login')}
             </Button>
           </div>
         )}
@@ -455,10 +464,12 @@ export function UserAuthForm({
               name='username'
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>{t('Username or Email')}</FormLabel>
                   <FormControl>
                     <Input
-                      placeholder={t('Enter your username or email')}
+                      aria-label={t('Username or Email')}
+                      placeholder={t(
+                        'Enter your username, phone number, or email'
+                      )}
                       {...field}
                     />
                   </FormControl>
@@ -472,21 +483,23 @@ export function UserAuthForm({
               control={form.control}
               name='password'
               render={({ field }) => (
-                <FormItem className='relative'>
-                  <FormLabel>{t('Password')}</FormLabel>
+                <FormItem>
                   <FormControl>
                     <PasswordInput
+                      aria-label={t('Password')}
                       placeholder={t('Enter password')}
                       {...field}
                     />
                   </FormControl>
                   <FormMessage />
-                  <Link
-                    to='/forgot-password'
-                    className='text-muted-foreground absolute end-0 -top-0.5 z-10 text-sm font-medium hover:opacity-75'
-                  >
-                    {t('Forgot password?')}
-                  </Link>
+                  <div className='flex justify-end'>
+                    <Link
+                      to='/forgot-password'
+                      className='text-muted-foreground text-sm font-medium hover:opacity-75'
+                    >
+                      {t('Forgot password?')}
+                    </Link>
+                  </div>
                 </FormItem>
               )}
             />
@@ -494,7 +507,7 @@ export function UserAuthForm({
             {/* Submit Button */}
             <Button
               type='submit'
-              className='mt-2 w-full justify-center gap-2'
+              className='mt-2 w-full justify-center gap-2 bg-gradient-to-r from-[#0a1f1e] via-[#0d3b38] to-[#0f766e] text-white shadow-[0_14px_30px_-12px_rgba(13,59,56,0.6)] hover:brightness-110 dark:from-teal-900 dark:via-teal-800 dark:to-teal-600'
               disabled={isLoading}
             >
               {isLoading ? <Loader2 className='animate-spin' /> : <LogIn />}
@@ -503,13 +516,13 @@ export function UserAuthForm({
           </>
         )}
 
-        {passwordLoginEnabled && smsLoginEnabled && loginMode === 'sms' && (
+        {smsLoginEnabled && loginMode === 'sms' && (
           <>
             {/* Phone Field */}
             <FormItem>
-              <FormLabel>{t('Phone number')}</FormLabel>
               <FormControl>
                 <Input
+                  aria-label={t('Phone number')}
                   placeholder={t('Enter your phone number')}
                   type='tel'
                   inputMode='numeric'
@@ -556,7 +569,7 @@ export function UserAuthForm({
             {/* Submit Button */}
             <Button
               type='button'
-              className='mt-2 w-full justify-center gap-2'
+              className='mt-2 w-full justify-center gap-2 bg-gradient-to-r from-[#0a1f1e] via-[#0d3b38] to-[#0f766e] text-white shadow-[0_14px_30px_-12px_rgba(13,59,56,0.6)] hover:brightness-110 dark:from-teal-900 dark:via-teal-800 dark:to-teal-600'
               disabled={isLoading}
               onClick={handleSmsLogin}
             >
