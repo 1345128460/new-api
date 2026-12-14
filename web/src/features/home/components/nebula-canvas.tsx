@@ -102,7 +102,10 @@ function softNebula(cv: HTMLCanvasElement, opt: NebulaOptions): NebulaMeta {
     const rad = R * (0.08 + r() * 0.26) * (1.2 - t * 0.5)
     const col = pal[Math.floor(r() * pal.length)]
     const g = c.createRadialGradient(x, y, 0, x, y, rad)
-    g.addColorStop(0, col.replace('A', (opt.alpha * (0.6 + r() * 0.8)).toFixed(3)))
+    g.addColorStop(
+      0,
+      col.replace('A', (opt.alpha * (0.6 + r() * 0.8)).toFixed(3))
+    )
     g.addColorStop(1, col.replace('A', '0'))
     c.fillStyle = g
     c.beginPath()
@@ -360,80 +363,107 @@ export function NebulaCanvas(props: NebulaCanvasProps) {
   useEffect(() => {
     const cv = ref.current
     if (!cv) return
-    const meta = softNebula(
-      cv,
-      props.variant === 'hero' ? HERO_OPTIONS : BAND_OPTIONS
-    )
-    const ctx = cv.getContext('2d')
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (!ctx || !animated || reduced) return
+    const reduced = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches
 
-    const W = cv.clientWidth
-    const H = cv.clientHeight
-    // Snapshot the just-painted design base for per-frame blitting.
-    const layer = document.createElement('canvas')
-    layer.width = cv.width
-    layer.height = cv.height
-    layer.getContext('2d')?.drawImage(cv, 0, 0)
+    let teardown: (() => void) | undefined
+    let sizeObserver: ResizeObserver | undefined
 
-    let raf = 0
-    let last = 0
-    let running = false
-    let inView = true
-    let tabVisible = !document.hidden
-    const runners: PulseRunnerState[] = Array.from(
-      { length: PULSE_RUNNERS },
-      () => ({ line: -1, startedAt: -1 })
-    )
+    const setup = () => {
+      const meta = softNebula(
+        cv,
+        props.variant === 'hero' ? HERO_OPTIONS : BAND_OPTIONS
+      )
+      const ctx = cv.getContext('2d')
+      if (!ctx || !animated || reduced) return
 
-    const frame = (now: number) => {
-      raf = 0
-      if (now - last < 33) {
-        raf = requestAnimationFrame(frame)
-        return
-      }
-      last = now
-      ctx.clearRect(0, 0, W, H)
-      ctx.drawImage(layer, 0, 0, W, H)
-      drawDynamic(ctx, meta, now / 1000, runners)
-      if (running) raf = requestAnimationFrame(frame)
-    }
-    const start = () => {
-      if (running || !inView || !tabVisible) return
-      running = true
-      raf = requestAnimationFrame(frame)
-    }
-    const stop = () => {
-      running = false
-      if (raf) {
-        cancelAnimationFrame(raf)
+      const W = cv.clientWidth
+      const H = cv.clientHeight
+      if (!W || !H) return
+      // Snapshot the just-painted design base for per-frame blitting.
+      const layer = document.createElement('canvas')
+      layer.width = cv.width
+      layer.height = cv.height
+      layer.getContext('2d')?.drawImage(cv, 0, 0)
+
+      let raf = 0
+      let last = 0
+      let running = false
+      let inView = true
+      let tabVisible = !document.hidden
+      const runners: PulseRunnerState[] = Array.from(
+        { length: PULSE_RUNNERS },
+        () => ({ line: -1, startedAt: -1 })
+      )
+
+      const frame = (now: number) => {
         raf = 0
+        if (now - last < 33) {
+          raf = requestAnimationFrame(frame)
+          return
+        }
+        last = now
+        ctx.clearRect(0, 0, W, H)
+        ctx.drawImage(layer, 0, 0, W, H)
+        drawDynamic(ctx, meta, now / 1000, runners)
+        if (running) raf = requestAnimationFrame(frame)
+      }
+      const start = () => {
+        if (running || !inView || !tabVisible) return
+        running = true
+        raf = requestAnimationFrame(frame)
+      }
+      const stop = () => {
+        running = false
+        if (raf) {
+          cancelAnimationFrame(raf)
+          raf = 0
+        }
+      }
+
+      const visibilityObserver = new IntersectionObserver(([entry]) => {
+        inView = entry.isIntersecting
+        if (inView) start()
+        else stop()
+      })
+      visibilityObserver.observe(cv)
+      const onVisibility = () => {
+        tabVisible = !document.hidden
+        if (tabVisible) start()
+        else stop()
+      }
+      document.addEventListener('visibilitychange', onVisibility)
+
+      start()
+
+      teardown = () => {
+        stop()
+        visibilityObserver.disconnect()
+        document.removeEventListener('visibilitychange', onVisibility)
       }
     }
 
-    const visibilityObserver = new IntersectionObserver(([entry]) => {
-      inView = entry.isIntersecting
-      if (inView) start()
-      else stop()
-    })
-    visibilityObserver.observe(cv)
-    const onVisibility = () => {
-      tabVisible = !document.hidden
-      if (tabVisible) start()
-      else stop()
+    if (cv.clientWidth && cv.clientHeight) {
+      setup()
+    } else {
+      // Hidden at mount (e.g. display:none): a zero-size canvas cannot be
+      // painted or blitted, so wait for a real size first.
+      sizeObserver = new ResizeObserver(() => {
+        if (cv.clientWidth && cv.clientHeight) {
+          sizeObserver?.disconnect()
+          sizeObserver = undefined
+          setup()
+        }
+      })
+      sizeObserver.observe(cv)
     }
-    document.addEventListener('visibilitychange', onVisibility)
-
-    start()
 
     return () => {
-      stop()
-      visibilityObserver.disconnect()
-      document.removeEventListener('visibilitychange', onVisibility)
+      sizeObserver?.disconnect()
+      teardown?.()
     }
   }, [props.variant, animated])
 
   return <canvas ref={ref} aria-hidden className={props.className} />
 }
-
-
