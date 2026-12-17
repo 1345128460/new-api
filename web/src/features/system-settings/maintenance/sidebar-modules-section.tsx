@@ -40,17 +40,24 @@ import { SettingsPageFormActions } from '../components/settings-page-context'
 import { SettingsSection } from '../components/settings-section'
 import { useUpdateOption } from '../hooks/use-update-option'
 import {
+  SIDEBAR_GROUPS_DEFAULT,
   SIDEBAR_MODULES_DEFAULT,
+  type SidebarGroupsConfig,
   type SidebarModulesAdminConfig,
+  type SidebarSectionConfig,
   serializeSidebarModulesAdmin,
 } from './config'
 
 type SidebarModulesSectionProps = {
   config: SidebarModulesAdminConfig
+  groups: SidebarGroupsConfig
   initialSerialized: string
 }
 
-type SidebarFormValues = SidebarModulesAdminConfig
+type SidebarFormValues = Record<
+  string,
+  SidebarSectionConfig | SidebarGroupsConfig
+>
 
 const toTitleCase = (value: string) =>
   value
@@ -59,6 +66,7 @@ const toTitleCase = (value: string) =>
 
 export function SidebarModulesSection({
   config,
+  groups,
   initialSerialized,
 }: SidebarModulesSectionProps) {
   const { t } = useTranslation()
@@ -89,7 +97,7 @@ export function SidebarModulesSection({
   > = {
     chat: {
       playground: {
-        title: t('Playground'),
+        title: t('Experience Center'),
         description: t('Experiment with prompts and models in real time.'),
       },
       chat: {
@@ -121,6 +129,10 @@ export function SidebarModulesSection({
       task: {
         title: t('Task logs'),
         description: t('Background job tracker for queued work.'),
+      },
+      pricing: {
+        title: t('Model Square'),
+        description: t('Model pricing page entry'),
       },
     },
     personal: {
@@ -164,7 +176,7 @@ export function SidebarModulesSection({
       },
     },
   }
-  const formDefaults = useMemo(() => config, [config])
+  const formDefaults = useMemo(() => ({ ...config, groups }), [config, groups])
 
   const form = useForm<SidebarFormValues>({
     defaultValues: formDefaults,
@@ -175,7 +187,10 @@ export function SidebarModulesSection({
   }, [formDefaults, form])
 
   const onSubmit = async (values: SidebarFormValues) => {
-    const serialized = serializeSidebarModulesAdmin(values)
+    const serialized = serializeSidebarModulesAdmin(
+      values as SidebarModulesAdminConfig,
+      (values.groups ?? undefined) as SidebarGroupsConfig | undefined
+    )
     if (serialized === initialSerialized) {
       return
     }
@@ -187,10 +202,23 @@ export function SidebarModulesSection({
   }
 
   const resetToDefault = () => {
-    form.reset(SIDEBAR_MODULES_DEFAULT)
+    form.reset({ ...SIDEBAR_MODULES_DEFAULT, groups: SIDEBAR_GROUPS_DEFAULT })
   }
 
-  const sections = Object.entries(config)
+  const sections = Object.entries(config).filter(
+    ([sectionKey]) => sectionKey !== 'groups'
+  )
+
+  const groupTitleMeta: Record<string, string> = {
+    overview: t('Overview'),
+    'model-square': t('Model Square'),
+    chat: t('Chat'),
+    develop: t('Develop'),
+    account: t('Account'),
+    admin: t('Admin'),
+  }
+
+  const groupEntries = Object.entries(groups)
 
   return (
     <SettingsSection title={t('Sidebar modules')}>
@@ -203,6 +231,59 @@ export function SidebarModulesSection({
             resetLabel='Reset to default'
             saveLabel='Save sidebar modules'
           />
+          <SettingsControlGroup>
+            <div className='text-sm font-medium'>{t('Group settings')}</div>
+            <SettingsControlChildren className='grid gap-3 md:grid-cols-2'>
+              {groupEntries.map(([groupKey]) => {
+                const groupInfo =
+                  groupTitleMeta[groupKey] ?? toTitleCase(groupKey)
+                return (
+                  <div
+                    key={groupKey}
+                    className='grid gap-2 rounded-lg border p-3'
+                  >
+                    <span className='text-sm font-medium'>{groupInfo}</span>
+                    <FormField
+                      control={form.control}
+                      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                      name={`groups.${groupKey}.enabled` as any}
+                      render={({ field }) => (
+                        <SettingsSwitchItem className='py-2'>
+                          <SettingsSwitchContent>
+                            <FormLabel>{t('Show group')}</FormLabel>
+                          </SettingsSwitchContent>
+                          <FormControl>
+                            <Switch
+                              checked={Boolean(field.value)}
+                              onCheckedChange={field.onChange}
+                            />
+                          </FormControl>
+                        </SettingsSwitchItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                      name={`groups.${groupKey}.showTitle` as any}
+                      render={({ field }) => (
+                        <SettingsSwitchItem className='py-2'>
+                          <SettingsSwitchContent>
+                            <FormLabel>{t('Show group title')}</FormLabel>
+                          </SettingsSwitchContent>
+                          <FormControl>
+                            <Switch
+                              checked={Boolean(field.value)}
+                              onCheckedChange={field.onChange}
+                            />
+                          </FormControl>
+                        </SettingsSwitchItem>
+                      )}
+                    />
+                  </div>
+                )
+              })}
+            </SettingsControlChildren>
+          </SettingsControlGroup>
           {sections.map(([sectionKey, sectionConfig]) => {
             const sectionInfo = sectionMeta[sectionKey] ?? {
               title: toTitleCase(sectionKey),

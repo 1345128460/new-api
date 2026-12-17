@@ -74,6 +74,10 @@ export type NavItem = NavCollapsible | NavLink | NavChatPresets
 export type NavGroup = {
   id?: string
   title: string
+  /**
+   * Whether to render the group title label. Defaults to true.
+   */
+  showTitle?: boolean
   items: NavItem[]
 }
 

@@ -36,6 +36,10 @@ export type SidebarSectionConfig = {
   [key: string]: boolean
 }
 
+export type SidebarGroupSettings = { enabled: boolean; showTitle: boolean }
+
+export type SidebarGroupsConfig = Record<string, SidebarGroupSettings>
+
 export type SidebarModulesAdminConfig = Record<string, SidebarSectionConfig>
 
 export const HEADER_NAV_DEFAULT: HeaderNavModulesConfig = {
@@ -53,6 +57,15 @@ export const HEADER_NAV_DEFAULT: HeaderNavModulesConfig = {
   about: true,
 }
 
+export const SIDEBAR_GROUPS_DEFAULT: SidebarGroupsConfig = {
+  overview: { enabled: true, showTitle: false },
+  'model-square': { enabled: true, showTitle: false },
+  chat: { enabled: true, showTitle: true },
+  develop: { enabled: true, showTitle: true },
+  account: { enabled: true, showTitle: true },
+  admin: { enabled: true, showTitle: true },
+}
+
 export const SIDEBAR_MODULES_DEFAULT: SidebarModulesAdminConfig = {
   chat: {
     enabled: true,
@@ -67,6 +80,7 @@ export const SIDEBAR_MODULES_DEFAULT: SidebarModulesAdminConfig = {
     audit: true,
     midjourney: true,
     task: true,
+    pricing: true,
   },
   personal: {
     enabled: true,
@@ -182,6 +196,24 @@ export function serializeHeaderNavModules(
   return JSON.stringify(config)
 }
 
+function parseSidebarGroups(value: unknown): SidebarGroupsConfig {
+  const raw =
+    value && typeof value === 'object'
+      ? (value as Record<string, unknown>)
+      : {}
+  const result: SidebarGroupsConfig = {}
+
+  Object.entries(SIDEBAR_GROUPS_DEFAULT).forEach(([groupKey, groupDefault]) => {
+    const group = raw[groupKey] as Record<string, unknown> | undefined
+    result[groupKey] = {
+      enabled: toBoolean(group?.enabled, groupDefault.enabled),
+      showTitle: toBoolean(group?.showTitle, groupDefault.showTitle),
+    }
+  })
+
+  return result
+}
+
 export function parseSidebarModulesAdmin(
   value: string | null | undefined
 ): SidebarModulesAdminConfig {
@@ -194,6 +226,7 @@ export function parseSidebarModulesAdmin(
     const result: SidebarModulesAdminConfig = {}
 
     Object.entries(parsed).forEach(([sectionKey, raw]) => {
+      if (sectionKey === 'groups') return
       if (!raw || typeof raw !== 'object') return
 
       const defaultSection = defaults[sectionKey] ?? { enabled: true }
@@ -238,7 +271,21 @@ export function parseSidebarModulesAdmin(
 }
 
 export function serializeSidebarModulesAdmin(
-  config: SidebarModulesAdminConfig
+  config: SidebarModulesAdminConfig,
+  groups?: SidebarGroupsConfig
 ): string {
-  return JSON.stringify(config)
+  return JSON.stringify(groups ? { ...config, groups } : config)
+}
+
+export function parseSidebarGroupsAdmin(
+  value: string | null | undefined
+): SidebarGroupsConfig {
+  if (!value || value.trim() === '') return parseSidebarGroups(undefined)
+
+  try {
+    const parsed = JSON.parse(value) as Record<string, unknown>
+    return parseSidebarGroups(parsed.groups)
+  } catch {
+    return parseSidebarGroups(undefined)
+  }
 }

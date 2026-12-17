@@ -67,7 +67,7 @@ export function SidebarModulesCard() {
       modules: [
         {
           key: 'playground',
-          title: t('Playground'),
+          title: t('Experience Center'),
           description: t('AI model testing environment'),
         },
         {
@@ -111,6 +111,11 @@ export function SidebarModulesCard() {
           key: 'task',
           title: t('Task Logs'),
           description: t('System task records'),
+        },
+        {
+          key: 'pricing',
+          title: t('Model Square'),
+          description: t('Model pricing page entry'),
         },
       ],
     },

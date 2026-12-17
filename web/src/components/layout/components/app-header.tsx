@@ -16,36 +16,55 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { BookOpen } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+
 import { ConfigDrawer } from '@/components/config-drawer'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import { NotificationPopover } from '@/components/notification-popover'
 import { ProfileDropdown } from '@/components/profile-dropdown'
-import { Search } from '@/components/search'
-import { SystemUpdateAction } from '@/features/system-update/system-update-action'
+import { Button } from '@/components/ui/button'
 import { useNotifications } from '@/hooks/use-notifications'
-import { useTopNavLinks } from '@/hooks/use-top-nav-links'
+import { useStatus } from '@/hooks/use-status'
 
-import { defaultTopNavLinks } from '../config/top-nav.config'
-import type { TopNavLink } from '../types'
 import { Header } from './header'
+import { HeaderBalance } from './header-balance'
 import { SystemBrand } from './system-brand'
-import { TopNav } from './top-nav'
+
+/**
+ * Header docs button. Links to the admin-configured documentation site
+ * (`status.docs_link`); hidden when no docs URL is configured.
+ */
+function DocsButton() {
+  const { t } = useTranslation()
+  const { status } = useStatus()
+  const docsLink = status?.docs_link as string | undefined
+
+  if (!docsLink) return null
+
+  return (
+    <Button
+      variant='outline'
+      size='sm'
+      render={<a href={docsLink} target='_blank' rel='noreferrer' />}
+    >
+      <BookOpen className='size-4' />
+      <span className='hidden md:inline'>{t('Docs')}</span>
+    </Button>
+  )
+}
 
 /**
  * General application Header component
- * Integrates navigation bar, search, configuration and profile functions
+ * Integrates account balance and profile functions.
+ *
+ * The top navigation links are intentionally not rendered here — they
+ * belong to the public homepage header (`PublicHeader`). Console users
+ * navigate via the sidebar.
  *
  * @example
  * // Basic usage
  * <AppHeader />
- *
- * @example
- * // Custom navigation links
- * <AppHeader navLinks={customLinks} />
- *
- * @example
- * // Hide navigation bar and search box
- * <AppHeader showTopNav={false} showSearch={false} />
  *
  * @example
  * // Fully customize left and right content
@@ -56,23 +75,9 @@ import { TopNav } from './top-nav'
  */
 type AppHeaderProps = {
   /**
-   * Custom navigation links, uses default global navigation or dynamically generated from backend if not provided
-   */
-  navLinks?: TopNavLink[]
-  /**
-   * Whether to show top navigation bar
-   * @default true
-   */
-  showTopNav?: boolean
-  /**
-   * Left content, overrides TopNav if provided
+   * Left content, overrides brand if provided
    */
   leftContent?: React.ReactNode
-  /**
-   * Whether to show search box
-   * @default true
-   */
-  showSearch?: boolean
   /**
    * Custom right content, overrides default right content if provided
    */
@@ -95,19 +100,12 @@ type AppHeaderProps = {
 }
 
 export function AppHeader({
-  navLinks = defaultTopNavLinks,
-  showTopNav = true,
   leftContent,
-  showSearch = true,
   rightContent,
   showNotifications = true,
   showConfigDrawer = true,
   showProfileDropdown = true,
 }: AppHeaderProps) {
-  // Prioritize dynamically generated links from backend
-  const dynamicLinks = useTopNavLinks()
-  const links = dynamicLinks.length > 0 ? dynamicLinks : navLinks
-
   // Notifications hook
   const notifications = useNotifications()
 
@@ -115,7 +113,6 @@ export function AppHeader({
     <Header>
       <div className='@container/system-brand flex min-w-0 flex-1 items-center gap-1'>
         <SystemBrand variant='inline' />
-        <SystemUpdateAction presentation='version' />
       </div>
 
       {leftContent ? (
@@ -124,14 +121,8 @@ export function AppHeader({
 
       {rightContent ?? (
         <div className='ms-auto flex shrink-0 items-center gap-1 sm:gap-2'>
-          {showTopNav && (
-            <div className='me-1 hidden lg:block'>
-              <TopNav links={links} />
-            </div>
-          )}
-          {showSearch && (
-            <Search className='w-8 flex-none [&>span]:hidden sm:[&>span]:inline' />
-          )}
+          <HeaderBalance />
+          <DocsButton />
           {showNotifications && (
             <NotificationPopover
               open={notifications.popoverOpen}

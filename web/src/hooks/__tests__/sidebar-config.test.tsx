@@ -102,7 +102,7 @@ describe('security sidebar visibility', () => {
     )
     expect(
       result.current
-        .find((group) => group.id === 'personal')
+        .find((group) => group.id === 'account')
         ?.items.map((item) => item.title)
     ).toEqual(['Wallet', 'Profile', 'Security & Access'])
     expect(
@@ -163,7 +163,7 @@ describe('audit log sidebar entry', () => {
       { console: { enabled: true, log: true } }
     )
     const items =
-      result.current.find((group) => group.id === 'general')?.items ?? []
+      result.current.find((group) => group.id === 'develop')?.items ?? []
     const usageIndex = items.findIndex((item) => item.title === 'Usage Logs')
     expect(items[usageIndex + 1]).toMatchObject({
       title: 'Audit Logs',
@@ -318,5 +318,27 @@ describe('model pricing badge', () => {
     ).toBeInTheDocument()
     expect(get).not.toHaveBeenCalledWith('/api/option/model_pricing/issues')
     expect(badgedEntries()).toHaveLength(0)
+  })
+})
+
+describe('sidebar group settings', () => {
+  it('admin group settings can hide an entire group', () => {
+    const { result } = sidebarFor({
+      groups: { overview: { enabled: false } },
+    })
+    expect(result.current.some((group) => group.id === 'overview')).toBe(false)
+    expect(result.current.some((group) => group.id === 'develop')).toBe(true)
+  })
+
+  it('admin group settings override the group title visibility', () => {
+    const { result } = sidebarFor({
+      groups: { overview: { showTitle: true }, develop: { showTitle: false } },
+    })
+    expect(result.current.find((g) => g.id === 'overview')?.showTitle).toBe(
+      true
+    )
+    expect(result.current.find((g) => g.id === 'develop')?.showTitle).toBe(
+      false
+    )
   })
 })

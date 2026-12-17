@@ -25,6 +25,7 @@ import {
   FlaskConical,
   Key,
   LayoutDashboard,
+  LayoutGrid,
   ListTodo,
   MessageSquare,
   PlugZap,
@@ -55,11 +56,35 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
   return {
     navGroups: [
       {
+        id: 'overview',
+        title: t('Overview'),
+        showTitle: false,
+        items: [
+          {
+            title: t('Overview'),
+            url: '/dashboard/overview',
+            icon: Activity,
+          },
+        ],
+      },
+      {
+        id: 'model-square',
+        title: t('Model Square'),
+        showTitle: false,
+        items: [
+          {
+            title: t('Model Square'),
+            url: '/pricing',
+            icon: LayoutGrid,
+          },
+        ],
+      },
+      {
         id: 'chat',
         title: t('Chat'),
         items: [
           {
-            title: t('Playground'),
+            title: t('Experience Center'),
             url: '/playground',
             icon: FlaskConical,
           },
@@ -71,19 +96,9 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
         ],
       },
       {
-        id: 'general',
-        title: t('General'),
+        id: 'develop',
+        title: t('Develop'),
         items: [
-          {
-            title: t('Overview'),
-            url: '/dashboard/overview',
-            icon: Activity,
-          },
-          {
-            title: t('Dashboard'),
-            url: '/dashboard/models',
-            icon: LayoutDashboard,
-          },
           {
             title: t('API Keys'),
             url: '/keys',
@@ -106,11 +121,16 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
             configUrls: ['/usage-logs/drawing', '/usage-logs/task'],
             icon: ListTodo,
           },
+          {
+            title: t('Dashboard'),
+            url: '/dashboard/models',
+            icon: LayoutDashboard,
+          },
         ],
       },
       {
-        id: 'personal',
-        title: t('Personal'),
+        id: 'account',
+        title: t('Account'),
         items: [
           {
             title: t('Wallet'),

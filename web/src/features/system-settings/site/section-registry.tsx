@@ -19,6 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { SystemInfoSection } from '../general/system-info-section'
 import {
   parseHeaderNavModules,
+  parseSidebarGroupsAdmin,
   parseSidebarModulesAdmin,
   serializeHeaderNavModules,
   serializeSidebarModulesAdmin,
@@ -88,10 +89,17 @@ const SITE_SECTIONS = [
       const sidebarConfig = parseSidebarModulesAdmin(
         settings.SidebarModulesAdmin
       )
-      const sidebarSerialized = serializeSidebarModulesAdmin(sidebarConfig)
+      const sidebarGroups = parseSidebarGroupsAdmin(
+        settings.SidebarModulesAdmin
+      )
+      const sidebarSerialized = serializeSidebarModulesAdmin(
+        sidebarConfig,
+        sidebarGroups
+      )
       return (
         <SidebarModulesSection
           config={sidebarConfig}
+          groups={sidebarGroups}
           initialSerialized={sidebarSerialized}
         />
       )
