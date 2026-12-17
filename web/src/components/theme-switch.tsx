@@ -67,7 +67,7 @@ export function ThemeSwitch() {
           />
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => setTheme('system')}>
-          {t('System')}
+          {t('Follow system')}
           <Check
             size={14}
             className={cn('ms-auto', theme !== 'system' && 'hidden')}

@@ -44,23 +44,26 @@ const (
 // the hash columns (HMAC) back uniqueness and lookup so plaintext never needs
 // to be queried.
 type UserVerification struct {
-	Id               int    `json:"id" gorm:"primaryKey"`
-	UserId           int    `json:"user_id" gorm:"not null;uniqueIndex"`   // one settled record per user
-	Type             string `json:"type" gorm:"type:varchar(16);not null"` // personal / enterprise
-	RealName         string `json:"-" gorm:"type:text;column:real_name"`   // AES-GCM ciphertext
-	IdNumber         string `json:"-" gorm:"type:text;column:id_number"`   // AES-GCM ciphertext
-	IdNumberHash     string `json:"-" gorm:"type:varchar(64);column:id_number_hash;uniqueIndex"`
-	CompanyName      string `json:"-" gorm:"type:varchar(255);column:company_name"`
-	CreditCode       string `json:"-" gorm:"type:text;column:credit_code"`
-	CreditCodeHash   string `json:"-" gorm:"type:varchar(64);column:credit_code_hash;uniqueIndex"`
-	LegalPersonName  string `json:"-" gorm:"type:text;column:legal_person_name"` // AES-GCM ciphertext
-	Status           int    `json:"status" gorm:"type:int;not null;default:1"`
-	FailReason       string `json:"fail_reason" gorm:"type:varchar(255)"`
-	Method           string `json:"method" gorm:"type:varchar(64)"`
-	ProviderVerifyId string `json:"provider_verify_id" gorm:"type:varchar(128)"`
-	VerifiedAt       int64  `json:"verified_at" gorm:"bigint;column:verified_at"`
-	CreatedAt        int64  `json:"created_at" gorm:"autoCreateTime;column:created_at"`
-	UpdatedAt        int64  `json:"updated_at" gorm:"autoUpdateTime;column:updated_at"`
+	Id           int    `json:"id" gorm:"primaryKey"`
+	UserId       int    `json:"user_id" gorm:"not null;uniqueIndex"`   // one settled record per user
+	Type         string `json:"type" gorm:"type:varchar(16);not null"` // personal / enterprise
+	RealName     string `json:"-" gorm:"type:text;column:real_name"`   // AES-GCM ciphertext
+	IdNumber     string `json:"-" gorm:"type:text;column:id_number"`   // AES-GCM ciphertext
+	IdNumberHash string `json:"-" gorm:"type:varchar(64);column:id_number_hash;uniqueIndex"`
+	CompanyName  string `json:"-" gorm:"type:varchar(255);column:company_name"`
+	CreditCode   string `json:"-" gorm:"type:text;column:credit_code"`
+	// Pointer so personal records store NULL instead of '': unique indexes
+	// treat '' as a value (only one personal row could ever exist) while
+	// NULLs repeat freely on MySQL/PostgreSQL/SQLite.
+	CreditCodeHash   *string `json:"-" gorm:"type:varchar(64);column:credit_code_hash;uniqueIndex"`
+	LegalPersonName  string  `json:"-" gorm:"type:text;column:legal_person_name"` // AES-GCM ciphertext
+	Status           int     `json:"status" gorm:"type:int;not null;default:1"`
+	FailReason       string  `json:"fail_reason" gorm:"type:varchar(255)"`
+	Method           string  `json:"method" gorm:"type:varchar(64)"`
+	ProviderVerifyId string  `json:"provider_verify_id" gorm:"type:varchar(128)"`
+	VerifiedAt       int64   `json:"verified_at" gorm:"bigint;column:verified_at"`
+	CreatedAt        int64   `json:"created_at" gorm:"autoCreateTime;column:created_at"`
+	UpdatedAt        int64   `json:"updated_at" gorm:"autoUpdateTime;column:updated_at"`
 }
 
 func (UserVerification) TableName() string {

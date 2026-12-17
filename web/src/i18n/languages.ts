@@ -29,6 +29,33 @@ export const INTERFACE_LANGUAGE_OPTIONS = [
 export type InterfaceLanguageCode =
   (typeof INTERFACE_LANGUAGE_OPTIONS)[number]['code']
 
+export type InterfaceLanguageOption = {
+  code: InterfaceLanguageCode
+  label: string
+}
+
+/**
+ * Filter the interface language options down to the admin-enabled list
+ * (`status.enabled_languages`, comma-separated codes). An empty or missing
+ * list enables every language; English is always kept as the fallback.
+ */
+export function getEnabledInterfaceLanguages(
+  enabledLanguages?: string | null
+): InterfaceLanguageOption[] {
+  if (!enabledLanguages || !enabledLanguages.trim()) {
+    return [...INTERFACE_LANGUAGE_OPTIONS]
+  }
+  const enabled = new Set(
+    enabledLanguages
+      .split(',')
+      .map((code) => normalizeInterfaceLanguage(code))
+      .filter(Boolean)
+  )
+  return INTERFACE_LANGUAGE_OPTIONS.filter(
+    (lang) => lang.code === 'en' || enabled.has(lang.code)
+  )
+}
+
 export function normalizeInterfaceLanguage(value?: string | null): string {
   if (!value) return 'en'
 

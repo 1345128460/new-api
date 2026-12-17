@@ -99,6 +99,9 @@ export function UserAuthForm({
   const smsLoginEnabled = Boolean(
     status?.sms_verification ?? status?.data?.sms_verification
   )
+  const requiresLegalConsent = Boolean(
+    status?.user_agreement_enabled || status?.privacy_policy_enabled
+  )
   const [loginMode, setLoginMode] = useState<'password' | 'sms'>(
     smsLoginEnabled ? 'sms' : 'password'
   )
@@ -109,6 +112,10 @@ export function UserAuthForm({
       setLoginMode((mode) => (mode === 'password' ? 'sms' : mode))
     }
   }, [smsLoginEnabled])
+  // Keep the consent state in sync once the status request resolves.
+  useEffect(() => {
+    setAgreedToLegal(!requiresLegalConsent)
+  }, [requiresLegalConsent])
   const [smsPhone, setSmsPhone] = useState('')
   const [smsCode, setSmsCode] = useState('')
   const {
@@ -130,7 +137,9 @@ export function UserAuthForm({
   })
 
   const passkeyButtonDisabled =
-    isPasskeyLoading || !passkeySupported || !agreedToLegal
+    isPasskeyLoading ||
+    !passkeySupported ||
+    (requiresLegalConsent && !agreedToLegal)
   const hasWeChatLogin = Boolean(status?.wechat_login)
   const turnstileReady = !isTurnstileEnabled || Boolean(turnstileToken)
   const hasOAuthLogin = Boolean(
@@ -173,7 +182,7 @@ export function UserAuthForm({
   }, [status])
 
   async function onSubmit(data: z.infer<typeof loginFormSchema>) {
-    if (!agreedToLegal) {
+    if (requiresLegalConsent && !agreedToLegal) {
       toast.error(legalConsentErrorMessage)
       return
     }
@@ -222,7 +231,7 @@ export function UserAuthForm({
   }
 
   async function handleSmsLogin() {
-    if (!agreedToLegal) {
+    if (requiresLegalConsent && !agreedToLegal) {
       toast.error(legalConsentErrorMessage)
       return
     }
@@ -266,7 +275,7 @@ export function UserAuthForm({
   }
 
   const handleOpenWeChatDialog = () => {
-    if (!agreedToLegal) {
+    if (requiresLegalConsent && !agreedToLegal) {
       toast.error(legalConsentErrorMessage)
       return
     }
@@ -309,7 +318,7 @@ export function UserAuthForm({
   }
 
   async function handlePasskeyLogin() {
-    if (!agreedToLegal) {
+    if (requiresLegalConsent && !agreedToLegal) {
       toast.error(legalConsentErrorMessage)
       return
     }
@@ -403,7 +412,7 @@ export function UserAuthForm({
       <OAuthProviders
         status={status}
         redirectTo={redirectTo}
-        disabled={isLoading || !agreedToLegal}
+        disabled={isLoading || (requiresLegalConsent && !agreedToLegal)}
         onWeChatLogin={hasWeChatLogin ? handleOpenWeChatDialog : undefined}
         isWeChatLoading={isWeChatSubmitting}
       />
@@ -493,7 +502,6 @@ export function UserAuthForm({
             {/* Legal consent */}
             <LegalConsent
               status={status}
-              forceVisible
               checked={agreedToLegal}
               onCheckedChange={setAgreedToLegal}
             />
@@ -502,10 +510,10 @@ export function UserAuthForm({
             <Button
               type='submit'
               className='mt-2 w-full justify-center gap-2 bg-gradient-to-r from-[#0a1f1e] via-[#0d3b38] to-[#0f766e] text-white shadow-[0_14px_30px_-12px_rgba(13,59,56,0.6)] hover:brightness-110 dark:from-teal-900 dark:via-teal-800 dark:to-teal-600'
-              disabled={isLoading || !agreedToLegal}
+              disabled={isLoading || (requiresLegalConsent && !agreedToLegal)}
             >
               {isLoading ? <Loader2 className='animate-spin' /> : <LogIn />}
-              {t('Sign in / Register')}
+              {t('Sign in')}
             </Button>
           </>
         )}
@@ -563,16 +571,16 @@ export function UserAuthForm({
             {/* Legal consent */}
             <LegalConsent
               status={status}
-              forceVisible
               checked={agreedToLegal}
               onCheckedChange={setAgreedToLegal}
+              showPhoneAutoRegisterNote
             />
 
             {/* Submit Button */}
             <Button
               type='button'
               className='mt-2 w-full justify-center gap-2 bg-gradient-to-r from-[#0a1f1e] via-[#0d3b38] to-[#0f766e] text-white shadow-[0_14px_30px_-12px_rgba(13,59,56,0.6)] hover:brightness-110 dark:from-teal-900 dark:via-teal-800 dark:to-teal-600'
-              disabled={isLoading || !agreedToLegal}
+              disabled={isLoading || (requiresLegalConsent && !agreedToLegal)}
               onClick={handleSmsLogin}
             >
               {isLoading ? <Loader2 className='animate-spin' /> : <LogIn />}
@@ -622,7 +630,9 @@ export function UserAuthForm({
                 type='button'
                 onClick={handleWeChatLogin}
                 disabled={
-                  isWeChatSubmitting || !wechatCode.trim() || !agreedToLegal
+                  isWeChatSubmitting ||
+                  !wechatCode.trim() ||
+                  (requiresLegalConsent && !agreedToLegal)
                 }
                 className='gap-2'
               >

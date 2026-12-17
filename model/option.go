@@ -103,6 +103,10 @@ func InitOptionMap() {
 	common.OptionMap["About"] = ""
 	common.OptionMap["HomePageContent"] = ""
 	common.OptionMap["Footer"] = common.Footer
+	common.OptionMap["ICPNumber"] = common.ICPNumber
+	common.OptionMap["PoliceNumber"] = common.PoliceNumber
+	common.OptionMap["TelecomLicenseNumber"] = common.TelecomLicenseNumber
+	common.OptionMap["EnabledLanguages"] = common.EnabledLanguages
 	common.OptionMap["SystemName"] = common.SystemName
 	common.OptionMap["Logo"] = common.Logo
 	common.OptionMap["ServerAddress"] = ""
@@ -717,6 +721,14 @@ func updateOptionMap(key string, value string) (err error) {
 		common.Footer = value
 	case "FooterContactHtml":
 		common.FooterContactHtml = value
+	case "ICPNumber":
+		common.ICPNumber = value
+	case "PoliceNumber":
+		common.PoliceNumber = value
+	case "TelecomLicenseNumber":
+		common.TelecomLicenseNumber = value
+	case "EnabledLanguages":
+		common.EnabledLanguages = value
 	case "SystemName":
 		common.SystemName = value
 	case "SystemSubtitle":

@@ -21,6 +21,7 @@ import type { Resolver } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import * as z from 'zod'
 
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   Form,
   FormControl,
@@ -31,7 +32,12 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import {
+  INTERFACE_LANGUAGE_OPTIONS,
+  type InterfaceLanguageCode,
+} from '@/i18n/languages'
 
 import { FormDirtyIndicator } from '../components/form-dirty-indicator'
 import { FormNavigationGuard } from '../components/form-navigation-guard'
@@ -54,6 +60,10 @@ const _systemInfoSchema = z.object({
   Logo: z.string().url().optional().or(z.literal('')),
   Footer: z.string().optional(),
   FooterContactHtml: z.string().optional(),
+  ICPNumber: z.string().optional(),
+  PoliceNumber: z.string().optional(),
+  TelecomLicenseNumber: z.string().optional(),
+  EnabledLanguages: z.string().optional(),
   About: z.string().optional(),
   HomePageContent: z.string().optional(),
   general_setting: z.object({
@@ -88,6 +98,10 @@ export function SystemInfoSection({ defaultValues }: SystemInfoSectionProps) {
     Logo: normalizeValue(defaultValues.Logo),
     Footer: normalizeValue(defaultValues.Footer),
     FooterContactHtml: normalizeValue(defaultValues.FooterContactHtml),
+    ICPNumber: normalizeValue(defaultValues.ICPNumber),
+    PoliceNumber: normalizeValue(defaultValues.PoliceNumber),
+    TelecomLicenseNumber: normalizeValue(defaultValues.TelecomLicenseNumber),
+    EnabledLanguages: normalizeValue(defaultValues.EnabledLanguages),
     About: normalizeValue(defaultValues.About),
     HomePageContent: normalizeValue(defaultValues.HomePageContent),
     general_setting: {
@@ -114,6 +128,10 @@ export function SystemInfoSection({ defaultValues }: SystemInfoSectionProps) {
     Logo: z.string().url().optional().or(z.literal('')),
     Footer: z.string().optional(),
     FooterContactHtml: z.string().optional(),
+    ICPNumber: z.string().optional(),
+    PoliceNumber: z.string().optional(),
+    TelecomLicenseNumber: z.string().optional(),
+    EnabledLanguages: z.string().optional(),
     About: z.string().optional(),
     HomePageContent: z.string().optional(),
     general_setting: z.object({
@@ -186,10 +204,7 @@ export function SystemInfoSection({ defaultValues }: SystemInfoSectionProps) {
                   <FormItem>
                     <FormLabel>{t('System Subtitle')}</FormLabel>
                     <FormControl>
-                      <Input
-                        placeholder={t('NEBULA TOPOLOGY')}
-                        {...field}
-                      />
+                      <Input placeholder={t('NEBULA TOPOLOGY')} {...field} />
                     </FormControl>
                     <FormDescription>
                       {t(
@@ -328,6 +343,138 @@ export function SystemInfoSection({ defaultValues }: SystemInfoSectionProps) {
                     <FormMessage />
                   </FormItem>
                 )}
+              />
+
+              <FormField
+                control={form.control}
+                name='ICPNumber'
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('ICP Number')}</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder={t('京ICP备20260001号-1')}
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      {t(
+                        'ICP filing number shown in the homepage footer with a link to beian.miit.gov.cn (optional)'
+                      )}
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name='PoliceNumber'
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('Police Filing Number')}</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder={t('京公网安备 11010502030123号')}
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      {t(
+                        'Public security filing number shown in the homepage footer with a link to beian.gov.cn (optional)'
+                      )}
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name='TelecomLicenseNumber'
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>
+                      {t('Value-added telecom business license')}
+                    </FormLabel>
+                    <FormControl>
+                      <Input placeholder={t('京B2-20260001')} {...field} />
+                    </FormControl>
+                    <FormDescription>
+                      {t(
+                        'Value-added telecom business license number shown in the homepage footer (optional)'
+                      )}
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name='EnabledLanguages'
+                render={({ field }) => {
+                  const enabledCodes = new Set(
+                    field.value
+                      ? field.value
+                          .split(',')
+                          .map((code) => code.trim())
+                          .filter(Boolean)
+                      : INTERFACE_LANGUAGE_OPTIONS.map((lang) => lang.code)
+                  )
+                  const toggleLanguage = (
+                    code: InterfaceLanguageCode,
+                    checked: boolean
+                  ) => {
+                    if (code === 'en') return
+                    if (checked) enabledCodes.add(code)
+                    else enabledCodes.delete(code)
+                    field.onChange(
+                      INTERFACE_LANGUAGE_OPTIONS.map((lang) => lang.code)
+                        .filter((code) => enabledCodes.has(code))
+                        .join(',')
+                    )
+                  }
+                  return (
+                    <FormItem>
+                      <FormLabel>{t('Enabled Interface Languages')}</FormLabel>
+                      <FormControl>
+                        <div className='flex flex-wrap gap-x-5 gap-y-2'>
+                          {INTERFACE_LANGUAGE_OPTIONS.map((lang) => (
+                            <div
+                              key={lang.code}
+                              className='flex items-center gap-2'
+                            >
+                              <Checkbox
+                                id={`enabled-language-${lang.code}`}
+                                checked={
+                                  lang.code === 'en' ||
+                                  enabledCodes.has(lang.code)
+                                }
+                                disabled={lang.code === 'en'}
+                                onCheckedChange={(checked) =>
+                                  toggleLanguage(lang.code, checked === true)
+                                }
+                              />
+                              <Label
+                                htmlFor={`enabled-language-${lang.code}`}
+                                className='text-sm font-normal'
+                              >
+                                {lang.label}
+                              </Label>
+                            </div>
+                          ))}
+                        </div>
+                      </FormControl>
+                      <FormDescription>
+                        {t(
+                          'Interface languages available in the language switcher. English is always available as the fallback.'
+                        )}
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )
+                }}
               />
 
               <FormField

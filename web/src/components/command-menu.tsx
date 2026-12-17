@@ -111,7 +111,7 @@ export function CommandMenu() {
                 onSelect={() => runCommand(() => setTheme('system'))}
               >
                 <Laptop />
-                <span>{t('System')}</span>
+                <span>{t('Follow system')}</span>
               </CommandItem>
             </CommandGroup>
           </ScrollArea>

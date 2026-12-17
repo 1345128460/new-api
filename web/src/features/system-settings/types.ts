@@ -147,6 +147,10 @@ export type SiteSettings = {
   Logo: string
   Footer: string
   FooterContactHtml: string
+  ICPNumber: string
+  PoliceNumber: string
+  TelecomLicenseNumber: string
+  EnabledLanguages: string
   About: string
   HomePageContent: string
   ServerAddress: string

@@ -16,6 +16,13 @@ var SystemName = "New API"
 var SystemSubtitle = ""
 var Footer = ""
 var FooterContactHtml = ""
+var ICPNumber = ""
+var PoliceNumber = ""
+var TelecomLicenseNumber = ""
+
+// Comma-separated interface language codes offered in the language switcher.
+// Empty means every supported language is enabled.
+var EnabledLanguages = ""
 var Logo = ""
 var TopUpLink = ""
 

@@ -230,7 +230,7 @@ function ThemeConfig() {
         aria-describedby='theme-description'
       >
         {[
-          { value: 'system', label: t('System'), icon: IconThemeSystem },
+          { value: 'system', label: t('Follow system'), icon: IconThemeSystem },
           { value: 'light', label: t('Light'), icon: IconThemeLight },
           { value: 'dark', label: t('Dark'), icon: IconThemeDark },
         ].map((item) => (

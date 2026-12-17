@@ -46,7 +46,7 @@ export function ThemeQuickSwitcher() {
             variant='ghost'
             size='icon'
             role='radio'
-            aria-label={t('System')}
+            aria-label={t('Follow system')}
             aria-checked={theme === 'system'}
             onClick={() => setTheme('system')}
             className={cn(

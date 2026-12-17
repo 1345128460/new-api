@@ -604,7 +604,7 @@ func storeVerificationRecord(userId int, session *model.UserVerificationSession)
 		if record.CreditCode, err = kyc.EncryptPII(creditCode); err != nil {
 			return err
 		}
-		record.CreditCodeHash = creditCodeHash
+		record.CreditCodeHash = &creditCodeHash
 		if record.LegalPersonName, err = kyc.EncryptPII(realName); err != nil {
 			return err
 		}

@@ -42,12 +42,6 @@ interface FooterProps {
   className?: string
 }
 
-const NEW_API_FOOTER_ATTRIBUTION_KEY = [
-  'footer',
-  'new' + 'api',
-  'projectAttributionSuffix',
-].join('.')
-
 function FooterLinkItem(props: { link: FooterLink }) {
   const { t } = useTranslation()
   const isExternal = props.link.href.startsWith('http')
@@ -121,30 +115,45 @@ function LegalLinks(props: { leadingSeparator?: boolean }) {
   )
 }
 
-// inline=true returns just the inner span for composition in a parent flex
-// row. inline=false wraps in a centered/right-aligned div (default).
-function ProjectAttribution(props: { currentYear: number; inline?: boolean }) {
+// Renders admin-configured ICP / police-filing / telecom-license numbers.
+// ICP and police numbers link to their official record sites; the telecom
+// license renders as plain text. Hidden entirely when none is configured.
+function BeianInfo() {
   const { t } = useTranslation()
-  const content = (
-    <span className='text-muted-foreground/45'>
-      &copy; {props.currentYear}{' '}
-      <a
-        href='https://github.com/QuantumNous/new-api'
-        target='_blank'
-        rel='noopener noreferrer'
-        className='text-foreground/70 hover:text-foreground font-medium transition-colors'
-      >
-        {t('New API')}
-      </a>
-      . {t(NEW_API_FOOTER_ATTRIBUTION_KEY)}
-    </span>
-  )
-  if (props.inline) {
-    return content
+  const { status } = useStatus()
+  const icp = (status?.icp_number as string | undefined)?.trim()
+  const police = (status?.police_number as string | undefined)?.trim()
+  const telecom = (status?.telecom_license_number as string | undefined)?.trim()
+  if (!icp && !police && !telecom) {
+    return null
   }
   return (
-    <div className='text-muted-foreground/45 text-center text-xs sm:text-right'>
-      {content}
+    <div className='text-muted-foreground/45 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs sm:justify-end'>
+      {icp && (
+        <a
+          href='https://beian.miit.gov.cn/'
+          target='_blank'
+          rel='noopener noreferrer'
+          className='hover:text-foreground transition-colors'
+        >
+          {icp}
+        </a>
+      )}
+      {police && (
+        <a
+          href='https://www.beian.gov.cn/'
+          target='_blank'
+          rel='noopener noreferrer'
+          className='hover:text-foreground transition-colors'
+        >
+          {police}
+        </a>
+      )}
+      {telecom && (
+        <span>
+          {t('Value-added telecom business license')}: {telecom}
+        </span>
+      )}
     </div>
   )
 }
@@ -237,7 +246,7 @@ export function Footer(props: FooterProps) {
             />
             <div className='border-border/60 text-muted-foreground/45 flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t pt-4 text-xs sm:w-auto sm:justify-end sm:border-t-0 sm:border-l sm:pt-0 sm:pl-5'>
               <LegalLinks />
-              <ProjectAttribution currentYear={currentYear} inline />
+              <BeianInfo />
             </div>
           </div>
         </div>
@@ -300,8 +309,8 @@ export function Footer(props: FooterProps) {
           )}
         </div>
 
-        {/* Copyright + optional legal links inline on the left, project
-            attribution on the right; wraps on narrow screens. */}
+        {/* Copyright + optional legal links on the left, ICP / police /
+            telecom-license info on the right; wraps on narrow screens. */}
         <div className='border-border/30 mt-12 flex flex-col items-center justify-between gap-x-3 gap-y-2 border-t pt-6 sm:flex-row'>
           <div className='text-muted-foreground/40 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs sm:justify-start'>
             <span>
@@ -310,7 +319,7 @@ export function Footer(props: FooterProps) {
             </span>
             <LegalLinks leadingSeparator />
           </div>
-          <ProjectAttribution currentYear={currentYear} />
+          <BeianInfo />
         </div>
       </div>
     </footer>

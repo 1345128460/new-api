@@ -29,8 +29,8 @@ interface LegalConsentProps {
   checked: boolean
   onCheckedChange: (nextValue: boolean) => void
   className?: string
-  /** Always render the consent block with both document links. */
-  forceVisible?: boolean
+  /** Append the phone-code auto-registration note after the links. */
+  showPhoneAutoRegisterNote?: boolean
 }
 
 export function LegalConsent({
@@ -38,13 +38,11 @@ export function LegalConsent({
   checked,
   onCheckedChange,
   className,
-  forceVisible = false,
+  showPhoneAutoRegisterNote = false,
 }: LegalConsentProps) {
   const { t } = useTranslation()
-  const hasUserAgreement =
-    forceVisible || Boolean(status?.user_agreement_enabled)
-  const hasPrivacyPolicy =
-    forceVisible || Boolean(status?.privacy_policy_enabled)
+  const hasUserAgreement = Boolean(status?.user_agreement_enabled)
+  const hasPrivacyPolicy = Boolean(status?.privacy_policy_enabled)
 
   if (!hasUserAgreement && !hasPrivacyPolicy) {
     return null
@@ -72,9 +70,7 @@ export function LegalConsent({
         className='text-muted-foreground items-start gap-1 text-left text-xs leading-5 font-normal'
       >
         <span>
-          {forceVisible
-            ? t('I agree to the')
-            : t('I have read and agree to the')}{' '}
+          {t('I have read and agree to the')}{' '}
           {hasUserAgreement && (
             <a
               href='/user-agreement'
@@ -82,9 +78,7 @@ export function LegalConsent({
               rel='noopener noreferrer'
               className='text-primary hover:underline'
             >
-              {forceVisible
-                ? t('Platform User Agreement')
-                : t('User Agreement')}
+              {t('User Agreement')}
             </a>
           )}
           {hasUserAgreement && hasPrivacyPolicy && ` ${t('and')} `}
@@ -98,7 +92,7 @@ export function LegalConsent({
               {t('Privacy Policy')}
             </a>
           )}
-          {forceVisible &&
+          {showPhoneAutoRegisterNote &&
             t('Unregistered phone numbers will be registered automatically')}
         </span>
       </Label>
