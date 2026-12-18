@@ -160,6 +160,7 @@ export type SiteSettings = {
   'legal.privacy_policy': string
   HeaderNavModules: string
   SidebarModulesAdmin: string
+  SidebarModulesSelfServiceEnabled: boolean
 }
 
 export type AuthSettings = {

@@ -30,12 +30,12 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { useAuthStore } from '@/stores/auth-store'
-
 import {
   getVerificationStatus,
   type VerificationInfoView,
 } from '@/features/verify-identity/api'
+import { ROLE } from '@/lib/roles'
+import { useAuthStore, resolveKycStatus } from '@/stores/auth-store'
 
 function formatTimestamp(seconds?: number): string {
   if (!seconds) return ''
@@ -45,10 +45,9 @@ function formatTimestamp(seconds?: number): string {
 export function VerificationCard() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const kycStatus = useAuthStore(
-    (state) =>
-      state.auth.user?.kyc_status ??
-      (state.auth.user?.kyc_verified === false ? 'unverified' : 'exempt')
+  const kycStatus = useAuthStore((state) => resolveKycStatus(state.auth.user))
+  const isAdmin = useAuthStore(
+    (state) => (state.auth.user?.role ?? 0) >= ROLE.ADMIN
   )
 
   const [info, setInfo] = useState<VerificationInfoView | null>(null)
@@ -71,7 +70,11 @@ export function VerificationCard() {
 
   let description: string
   if (kycStatus === 'exempt') {
-    description = t('Administrator accounts are exempt from identity verification.')
+    description = isAdmin
+      ? t('Administrator accounts are exempt from identity verification.')
+      : t(
+          'Your account has been exempted from identity verification by an administrator.'
+        )
   } else if (verified) {
     description = t('Your identity has been verified.')
   } else {
@@ -82,9 +85,7 @@ export function VerificationCard() {
 
   let badge: ReactNode = null
   if (kycStatus === 'exempt') {
-    badge = (
-      <Badge variant='outline'>{t('Exempt')}</Badge>
-    )
+    badge = <Badge variant='outline'>{t('Exempt')}</Badge>
   } else if (verified) {
     badge = <Badge variant='secondary'>{t('Verified')}</Badge>
   }

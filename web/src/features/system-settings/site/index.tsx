@@ -44,6 +44,7 @@ const defaultSiteSettings: SiteSettings = {
   'legal.privacy_policy': '',
   HeaderNavModules: '',
   SidebarModulesAdmin: '',
+  SidebarModulesSelfServiceEnabled: false,
 }
 
 export function SiteSettings() {

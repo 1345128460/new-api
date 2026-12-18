@@ -101,6 +101,7 @@ const SITE_SECTIONS = [
           config={sidebarConfig}
           groups={sidebarGroups}
           initialSerialized={sidebarSerialized}
+          selfServiceEnabled={settings.SidebarModulesSelfServiceEnabled}
         />
       )
     },

@@ -343,6 +343,42 @@ describe('sidebar group settings', () => {
   })
 })
 
+describe('legacy sidebar config migration', () => {
+  it('seeds the overview entry from the legacy detail module', () => {
+    const { result } = sidebarFor({ console: { enabled: true, detail: false } })
+    expect(result.current.some((group) => group.id === 'overview')).toBe(false)
+  })
+
+  it('keeps the overview entry independent once a config sets it explicitly', () => {
+    const { result } = sidebarFor({
+      console: { enabled: true, detail: false, overview: true },
+    })
+    expect(result.current.some((group) => group.id === 'overview')).toBe(true)
+    const developTitles = result.current
+      .find((group) => group.id === 'develop')
+      ?.items.map((item) => item.title)
+    expect(developTitles).not.toContain('Dashboard')
+  })
+
+  it('falls back to the legacy console area switch for the groups it spanned', () => {
+    const { result } = sidebarFor({ console: { enabled: false } })
+    expect(result.current.some((group) => group.id === 'overview')).toBe(false)
+    expect(result.current.some((group) => group.id === 'model-square')).toBe(
+      false
+    )
+    expect(result.current.some((group) => group.id === 'develop')).toBe(false)
+  })
+
+  it.each([
+    [{ chat: { enabled: false } }, 'chat'],
+    [{ personal: { enabled: false } }, 'account'],
+    [{ admin: { enabled: false } }, 'admin'],
+  ])('maps the legacy %j area switch to the %s group', (admin, groupId) => {
+    const { result } = sidebarFor(admin)
+    expect(result.current.some((group) => group.id === groupId)).toBe(false)
+  })
+})
+
 describe('kyc sidebar entry', () => {
   type KycFields = Pick<AuthUser, 'kyc_status' | 'kyc_verified'>
 

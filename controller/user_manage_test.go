@@ -643,6 +643,33 @@ func TestManageUserQuotaCacheUsesCommittedIntegerDifference(t *testing.T) {
 	}
 }
 
+// The sidebar settings permission follows the three-role matrix: root never
+// gets it, admins always do, and ordinary users only when the site enables
+// sidebar module self-service.
+func TestCalculateUserPermissionsSidebarSettings(t *testing.T) {
+	for _, selfService := range []bool{false, true} {
+		t.Run(fmt.Sprintf("self_service_%t", selfService), func(t *testing.T) {
+			previous := common.SidebarModulesSelfServiceEnabled
+			common.SidebarModulesSelfServiceEnabled = selfService
+			t.Cleanup(func() { common.SidebarModulesSelfServiceEnabled = previous })
+
+			for _, tc := range []struct {
+				name        string
+				role        int
+				wantSetting bool
+			}{
+				{name: "root_user_never_configures", role: common.RoleRootUser, wantSetting: false},
+				{name: "admin_user_always_configures", role: common.RoleAdminUser, wantSetting: true},
+				{name: "common_user_follows_option", role: common.RoleCommonUser, wantSetting: selfService},
+			} {
+				permissions := calculateUserPermissions(tc.role)
+				require.Contains(t, permissions, "sidebar_settings")
+				assert.Equal(t, tc.wantSetting, permissions["sidebar_settings"], tc.name)
+			}
+		})
+	}
+}
+
 // Saving notification settings starts from what the user stored: fields the
 // form does not manage stay, and switches an older client leaves out keep
 // their stored values. Only administrators change the channel and upstream

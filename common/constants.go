@@ -165,6 +165,10 @@ var AutomaticEnableChannelEnabled = false
 var QuotaRemindEnabled = true
 var QuotaRemindThreshold = 1000
 
+// SidebarModulesSelfServiceEnabled controls whether ordinary users may
+// configure their own sidebar modules on the profile page; admins always can.
+var SidebarModulesSelfServiceEnabled = false
+
 // PreConsumedQuota is retained for old option clients; token reservations now
 // use quota_setting.pre_consume_multiplier and the estimated input cost.
 var PreConsumedQuota = 500

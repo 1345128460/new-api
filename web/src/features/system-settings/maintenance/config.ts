@@ -74,6 +74,7 @@ export const SIDEBAR_MODULES_DEFAULT: SidebarModulesAdminConfig = {
   },
   console: {
     enabled: true,
+    overview: true,
     detail: true,
     token: true,
     log: true,
@@ -149,6 +150,41 @@ const cloneSidebarDefault = (): SidebarModulesAdminConfig =>
     {}
   )
 
+// Legacy `SidebarModulesAdmin` payloads governed group visibility on the
+// area sections (chat/console/personal/admin.enabled) and the overview page
+// on the `detail` module. Before the console layout rework the console area
+// spanned the overview, model-square and develop nav groups, so its switch
+// maps to all three.
+const LEGACY_GROUP_AREA_KEYS: Record<string, string[]> = {
+  overview: ['console'],
+  'model-square': ['console'],
+  chat: ['chat'],
+  develop: ['console'],
+  account: ['personal'],
+  admin: ['admin'],
+}
+
+/**
+ * Seed the current config shape from legacy values, in place.
+ *
+ * Gives the dedicated `console.overview` module the value the legacy
+ * `console.detail` module used to carry for the overview page, so upgraded
+ * deployments keep their old visibility without rewriting stored data.
+ */
+export function migrateLegacySidebarModules(
+  parsed: Record<string, unknown>
+): void {
+  const legacyConsole = parsed.console
+  if (
+    legacyConsole &&
+    typeof legacyConsole === 'object' &&
+    (legacyConsole as Record<string, unknown>).overview === undefined
+  ) {
+    const record = legacyConsole as Record<string, unknown>
+    record.overview = record.detail === false ? false : true
+  }
+}
+
 export function parseHeaderNavModules(
   value: string | null | undefined
 ): HeaderNavModulesConfig {
@@ -196,17 +232,29 @@ export function serializeHeaderNavModules(
   return JSON.stringify(config)
 }
 
-function parseSidebarGroups(value: unknown): SidebarGroupsConfig {
+function parseSidebarGroups(
+  value: unknown,
+  legacyAreas?: Record<string, unknown>
+): SidebarGroupsConfig {
   const raw =
-    value && typeof value === 'object'
-      ? (value as Record<string, unknown>)
-      : {}
+    value && typeof value === 'object' ? (value as Record<string, unknown>) : {}
   const result: SidebarGroupsConfig = {}
 
   Object.entries(SIDEBAR_GROUPS_DEFAULT).forEach(([groupKey, groupDefault]) => {
     const group = raw[groupKey] as Record<string, unknown> | undefined
+    let enabled = toBoolean(group?.enabled, groupDefault.enabled)
+    // Before the console layout rework, group visibility lived on the area
+    // sections (chat/console/personal/admin.enabled). When the stored group
+    // has no explicit enabled value, fall back to the legacy area switch so
+    // upgraded deployments keep their old visibility.
+    if (group?.enabled === undefined && legacyAreas) {
+      const legacyKeys = LEGACY_GROUP_AREA_KEYS[groupKey] ?? [groupKey]
+      if (legacyKeys.every((key) => legacyAreas[key]?.enabled === false)) {
+        enabled = false
+      }
+    }
     result[groupKey] = {
-      enabled: toBoolean(group?.enabled, groupDefault.enabled),
+      enabled,
       showTitle: toBoolean(group?.showTitle, groupDefault.showTitle),
     }
   })
@@ -223,6 +271,7 @@ export function parseSidebarModulesAdmin(
 
   try {
     const parsed = JSON.parse(value) as Record<string, unknown>
+    migrateLegacySidebarModules(parsed)
     const result: SidebarModulesAdminConfig = {}
 
     Object.entries(parsed).forEach(([sectionKey, raw]) => {
@@ -284,7 +333,7 @@ export function parseSidebarGroupsAdmin(
 
   try {
     const parsed = JSON.parse(value) as Record<string, unknown>
-    return parseSidebarGroups(parsed.groups)
+    return parseSidebarGroups(parsed.groups, parsed)
   } catch {
     return parseSidebarGroups(undefined)
   }

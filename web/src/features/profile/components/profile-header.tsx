@@ -152,6 +152,12 @@ export function ProfileHeader({ profile, loading }: ProfileHeaderProps) {
                   <span className='truncate'>{profile.email}</span>
                 </>
               )}
+              {profile.phone && (
+                <>
+                  <span>•</span>
+                  <span className='truncate'>{profile.phone}</span>
+                </>
+              )}
               {profile.group && (
                 <>
                   <span>•</span>

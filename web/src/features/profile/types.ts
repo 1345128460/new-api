@@ -47,6 +47,8 @@ export interface UserProfile {
   role: number
   /** Email address */
   email?: string
+  /** Bound mainland China phone number (empty when not bound) */
+  phone?: string
   /** User group */
   group: string
   /** Current quota balance */

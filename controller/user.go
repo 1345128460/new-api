@@ -534,6 +534,7 @@ func buildSelfUserData(user *model.User) map[string]any {
 		"kyc_status":        kycStatus,
 		"kyc_verified":      kycStatus != common.KycStatusUnverified,
 		"email":             user.Email,
+		"phone":             user.Phone,
 		"github_id":         user.GitHubId,
 		"discord_id":        user.DiscordId,
 		"oidc_id":           user.OidcId,
@@ -574,8 +575,8 @@ func calculateUserPermissions(userRole int) map[string]any {
 			},
 		}
 	} else {
-		// 普通用户只能设置个人功能，不包含管理员区域
-		permissions["sidebar_settings"] = true
+		// 普通用户只能在站点开启自助配置时设置个人功能区，不包含管理员区域
+		permissions["sidebar_settings"] = common.SidebarModulesSelfServiceEnabled
 		permissions["sidebar_modules"] = map[string]any{
 			"admin": false, // 普通用户不能访问管理员区域
 		}

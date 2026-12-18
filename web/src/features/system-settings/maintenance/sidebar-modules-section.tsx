@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 
@@ -52,12 +52,48 @@ type SidebarModulesSectionProps = {
   config: SidebarModulesAdminConfig
   groups: SidebarGroupsConfig
   initialSerialized: string
+  selfServiceEnabled: boolean
 }
 
 type SidebarFormValues = Record<
   string,
   SidebarSectionConfig | SidebarGroupsConfig
 >
+
+type SidebarModuleEntry = {
+  section: string
+  moduleKey: string
+  title: string
+  description: string
+}
+
+// The cards below mirror the real sidebar groups one-to-one. Entry switches
+// keep writing the historical area section keys
+// (chat/console/personal/admin) so stored configs stay compatible; only the
+// area `enabled` switches are gone — group visibility now lives solely on
+// the per-group switches.
+const KNOWN_AREA_KEYS = new Set(['chat', 'console', 'personal', 'admin'])
+
+const KNOWN_CONSOLE_MODULES = new Set([
+  'overview',
+  'pricing',
+  'token',
+  'log',
+  'audit',
+  'midjourney',
+  'task',
+  'detail',
+])
+const KNOWN_CHAT_MODULES = new Set(['playground', 'chat'])
+const KNOWN_PERSONAL_MODULES = new Set(['topup', 'personal', 'security'])
+const KNOWN_ADMIN_MODULES = new Set([
+  'channel',
+  'models',
+  'user',
+  'redemption',
+  'setting',
+  'subscription',
+])
 
 const toTitleCase = (value: string) =>
   value
@@ -68,114 +104,201 @@ export function SidebarModulesSection({
   config,
   groups,
   initialSerialized,
+  selfServiceEnabled,
 }: SidebarModulesSectionProps) {
   const { t } = useTranslation()
   const updateOption = useUpdateOption()
+  // The self-service toggle saves instantly, outside the SidebarModulesAdmin
+  // form below.
+  const [selfService, setSelfService] = useState(selfServiceEnabled)
 
-  const sectionMeta: Record<string, { title: string; description: string }> = {
-    chat: {
-      title: t('Chat area'),
-      description: t('Playground experiments and live conversations.'),
-    },
-    console: {
-      title: t('Console area'),
-      description: t('Dashboards, tokens, and usage analytics.'),
-    },
-    personal: {
-      title: t('Personal area'),
-      description: t('Wallet management and personal preferences.'),
-    },
-    admin: {
-      title: t('Admin area'),
-      description: t('Global configuration and administrative tools.'),
-    },
+  useEffect(() => {
+    setSelfService(selfServiceEnabled)
+  }, [selfServiceEnabled])
+
+  const handleSelfServiceChange = async (checked: boolean) => {
+    const previous = selfService
+    setSelfService(checked)
+    try {
+      await updateOption.mutateAsync({
+        key: 'SidebarModulesSelfServiceEnabled',
+        value: String(checked),
+      })
+    } catch (e) {
+      setSelfService(previous)
+      throw e
+    }
   }
 
-  const moduleMeta: Record<
-    string,
-    Record<string, { title: string; description: string }>
-  > = {
-    chat: {
-      playground: {
-        title: t('Experience Center'),
-        description: t('Experiment with prompts and models in real time.'),
-      },
-      chat: {
-        title: t('Chat'),
-        description: t('Access previous conversations and start new ones.'),
-      },
+  const groupCards: {
+    id: string
+    title: string
+    extrasFrom?: string
+    knownModules: Set<string>
+    entries: SidebarModuleEntry[]
+  }[] = [
+    {
+      id: 'overview',
+      title: t('Overview'),
+      knownModules: KNOWN_CONSOLE_MODULES,
+      entries: [
+        {
+          section: 'console',
+          moduleKey: 'overview',
+          title: t('Overview'),
+          description: t('Overview page entry'),
+        },
+      ],
     },
-    console: {
-      detail: {
-        title: t('Dashboard'),
-        description: t('Aggregated usage metrics and trend charts.'),
-      },
-      token: {
-        title: t('Token management'),
-        description: t('Create, revoke, and audit API tokens.'),
-      },
-      log: {
-        title: t('Usage logs'),
-        description: t('Detailed request logs for investigations.'),
-      },
-      audit: {
-        title: t('Audit Logs'),
-        description: t('Login, security and access records'),
-      },
-      midjourney: {
-        title: t('Drawing logs'),
-        description: t('History of MjProxy-style image tasks.'),
-      },
-      task: {
-        title: t('Task logs'),
-        description: t('Background job tracker for queued work.'),
-      },
-      pricing: {
-        title: t('Model Square'),
-        description: t('Model pricing page entry'),
-      },
+    {
+      id: 'model-square',
+      title: t('Model Square'),
+      knownModules: KNOWN_CONSOLE_MODULES,
+      entries: [
+        {
+          section: 'console',
+          moduleKey: 'pricing',
+          title: t('Model Square'),
+          description: t('Model pricing page entry'),
+        },
+      ],
     },
-    personal: {
-      topup: {
-        title: t('Wallet'),
-        description: t('Top up balance and view billing history.'),
-      },
-      personal: {
-        title: t('Profile'),
-        description: t('Personal settings and profile management.'),
-      },
-      security: {
-        title: t('Security & Access'),
-        description: t('Manage your security settings and account access'),
-      },
+    {
+      id: 'chat',
+      title: t('Chat'),
+      extrasFrom: 'chat',
+      knownModules: KNOWN_CHAT_MODULES,
+      entries: [
+        {
+          section: 'chat',
+          moduleKey: 'playground',
+          title: t('Experience Center'),
+          description: t('Experiment with prompts and models in real time.'),
+        },
+        {
+          section: 'chat',
+          moduleKey: 'chat',
+          title: t('Chat'),
+          description: t('Access previous conversations and start new ones.'),
+        },
+      ],
     },
-    admin: {
-      channel: {
-        title: t('Channels'),
-        description: t('Configure upstream providers and routing.'),
-      },
-      models: {
-        title: t('Models'),
-        description: t('Manage catalog visibility and pricing.'),
-      },
-      redemption: {
-        title: t('Redeem codes'),
-        description: t('Create and review invite or credit codes.'),
-      },
-      user: {
-        title: t('Users'),
-        description: t('Administer user accounts and roles.'),
-      },
-      setting: {
-        title: t('System settings'),
-        description: t('Advanced platform configuration.'),
-      },
-      subscription: {
-        title: t('Subscription Management'),
-        description: t('Manage subscription plans and pricing.'),
-      },
+    {
+      id: 'develop',
+      title: t('Develop'),
+      extrasFrom: 'console',
+      knownModules: KNOWN_CONSOLE_MODULES,
+      entries: [
+        {
+          section: 'console',
+          moduleKey: 'token',
+          title: t('Token management'),
+          description: t('Create, revoke, and audit API tokens.'),
+        },
+        {
+          section: 'console',
+          moduleKey: 'log',
+          title: t('Usage logs'),
+          description: t('Detailed request logs for investigations.'),
+        },
+        {
+          section: 'console',
+          moduleKey: 'audit',
+          title: t('Audit Logs'),
+          description: t('Login, security and access records'),
+        },
+        {
+          section: 'console',
+          moduleKey: 'midjourney',
+          title: t('Drawing logs'),
+          description: t('History of MjProxy-style image tasks.'),
+        },
+        {
+          section: 'console',
+          moduleKey: 'task',
+          title: t('Task logs'),
+          description: t('Background job tracker for queued work.'),
+        },
+        {
+          section: 'console',
+          moduleKey: 'detail',
+          title: t('Dashboard'),
+          description: t('Aggregated usage metrics and trend charts.'),
+        },
+      ],
     },
-  }
+    {
+      id: 'account',
+      title: t('Account'),
+      extrasFrom: 'personal',
+      knownModules: KNOWN_PERSONAL_MODULES,
+      entries: [
+        {
+          section: 'personal',
+          moduleKey: 'topup',
+          title: t('Wallet'),
+          description: t('Top up balance and view billing history.'),
+        },
+        {
+          section: 'personal',
+          moduleKey: 'personal',
+          title: t('Profile'),
+          description: t('Personal settings and profile management.'),
+        },
+        {
+          section: 'personal',
+          moduleKey: 'security',
+          title: t('Security & Access'),
+          description: t('Manage your security settings and account access'),
+        },
+      ],
+    },
+    {
+      id: 'admin',
+      title: t('Admin'),
+      extrasFrom: 'admin',
+      knownModules: KNOWN_ADMIN_MODULES,
+      entries: [
+        {
+          section: 'admin',
+          moduleKey: 'channel',
+          title: t('Channels'),
+          description: t('Configure upstream providers and routing.'),
+        },
+        {
+          section: 'admin',
+          moduleKey: 'models',
+          title: t('Models'),
+          description: t('Manage catalog visibility and pricing.'),
+        },
+        {
+          section: 'admin',
+          moduleKey: 'user',
+          title: t('Users'),
+          description: t('Administer user accounts and roles.'),
+        },
+        {
+          section: 'admin',
+          moduleKey: 'redemption',
+          title: t('Redeem codes'),
+          description: t('Create and review invite or credit codes.'),
+        },
+        {
+          section: 'admin',
+          moduleKey: 'subscription',
+          title: t('Subscription Management'),
+          description: t('Manage subscription plans and pricing.'),
+        },
+        {
+          section: 'admin',
+          moduleKey: 'setting',
+          title: t('System settings'),
+          description: t('Advanced platform configuration.'),
+        },
+      ],
+    },
+  ]
+
   const formDefaults = useMemo(() => ({ ...config, groups }), [config, groups])
 
   const form = useForm<SidebarFormValues>({
@@ -187,9 +310,21 @@ export function SidebarModulesSection({
   }, [formDefaults, form])
 
   const onSubmit = async (values: SidebarFormValues) => {
+    const sections: SidebarModulesAdminConfig = {}
+    Object.entries(values as SidebarModulesAdminConfig).forEach(
+      ([sectionKey, sectionConfig]) => {
+        if (sectionKey === 'groups') return
+        if (!sectionConfig || typeof sectionConfig !== 'object') return
+        // The area switches are no longer configurable; the merged group
+        // switches own group visibility, so save the areas as enabled.
+        sections[sectionKey] = KNOWN_AREA_KEYS.has(sectionKey)
+          ? { ...sectionConfig, enabled: true }
+          : { ...sectionConfig }
+      }
+    )
     const serialized = serializeSidebarModulesAdmin(
-      values as SidebarModulesAdminConfig,
-      (values.groups ?? undefined) as SidebarGroupsConfig | undefined
+      sections,
+      values.groups as SidebarGroupsConfig | undefined
     )
     if (serialized === initialSerialized) {
       return
@@ -205,20 +340,60 @@ export function SidebarModulesSection({
     form.reset({ ...SIDEBAR_MODULES_DEFAULT, groups: SIDEBAR_GROUPS_DEFAULT })
   }
 
-  const sections = Object.entries(config).filter(
-    ([sectionKey]) => sectionKey !== 'groups'
+  // Sections outside the known areas keep their generic card so custom keys
+  // written by other deployments stay configurable.
+  const customSections = Object.entries(config).filter(
+    ([sectionKey]) => !KNOWN_AREA_KEYS.has(sectionKey)
   )
 
-  const groupTitleMeta: Record<string, string> = {
-    overview: t('Overview'),
-    'model-square': t('Model Square'),
-    chat: t('Chat'),
-    develop: t('Develop'),
-    account: t('Account'),
-    admin: t('Admin'),
-  }
+  const renderGroupSwitch = (name: string, label: string) => (
+    <FormField
+      control={form.control}
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      name={name as any}
+      render={({ field }) => (
+        <SettingsSwitchItem className='py-2'>
+          <SettingsSwitchContent>
+            <FormLabel>{label}</FormLabel>
+          </SettingsSwitchContent>
+          <FormControl>
+            <Switch
+              checked={Boolean(field.value)}
+              onCheckedChange={field.onChange}
+            />
+          </FormControl>
+        </SettingsSwitchItem>
+      )}
+    />
+  )
 
-  const groupEntries = Object.entries(groups)
+  const renderEntrySwitch = (
+    formName: string,
+    entry: SidebarModuleEntry,
+    disabled: boolean
+  ) => (
+    <FormField
+      key={formName}
+      control={form.control}
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      name={formName as any}
+      render={({ field }) => (
+        <SettingsSwitchItem className='py-2'>
+          <SettingsSwitchContent>
+            <FormLabel>{entry.title}</FormLabel>
+            <FormDescription>{entry.description}</FormDescription>
+          </SettingsSwitchContent>
+          <FormControl>
+            <Switch
+              checked={Boolean(field.value)}
+              onCheckedChange={field.onChange}
+              disabled={disabled}
+            />
+          </FormControl>
+        </SettingsSwitchItem>
+      )}
+    />
+  )
 
   return (
     <SettingsSection title={t('Sidebar modules')}>
@@ -232,63 +407,74 @@ export function SidebarModulesSection({
             saveLabel='Save sidebar modules'
           />
           <SettingsControlGroup>
-            <div className='text-sm font-medium'>{t('Group settings')}</div>
-            <SettingsControlChildren className='grid gap-3 md:grid-cols-2'>
-              {groupEntries.map(([groupKey]) => {
-                const groupInfo =
-                  groupTitleMeta[groupKey] ?? toTitleCase(groupKey)
-                return (
-                  <div
-                    key={groupKey}
-                    className='grid gap-2 rounded-lg border p-3'
-                  >
-                    <span className='text-sm font-medium'>{groupInfo}</span>
-                    <FormField
-                      control={form.control}
-                      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                      name={`groups.${groupKey}.enabled` as any}
-                      render={({ field }) => (
-                        <SettingsSwitchItem className='py-2'>
-                          <SettingsSwitchContent>
-                            <FormLabel>{t('Show group')}</FormLabel>
-                          </SettingsSwitchContent>
-                          <FormControl>
-                            <Switch
-                              checked={Boolean(field.value)}
-                              onCheckedChange={field.onChange}
-                            />
-                          </FormControl>
-                        </SettingsSwitchItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                      name={`groups.${groupKey}.showTitle` as any}
-                      render={({ field }) => (
-                        <SettingsSwitchItem className='py-2'>
-                          <SettingsSwitchContent>
-                            <FormLabel>{t('Show group title')}</FormLabel>
-                          </SettingsSwitchContent>
-                          <FormControl>
-                            <Switch
-                              checked={Boolean(field.value)}
-                              onCheckedChange={field.onChange}
-                            />
-                          </FormControl>
-                        </SettingsSwitchItem>
-                      )}
-                    />
-                  </div>
-                )
-              })}
-            </SettingsControlChildren>
+            <SettingsSwitchItem>
+              <SettingsSwitchContent>
+                <FormLabel>
+                  {t('Allow users to customize sidebar modules')}
+                </FormLabel>
+                <FormDescription>
+                  {t(
+                    'Let ordinary users toggle their personal sidebar modules on the profile page.'
+                  )}
+                </FormDescription>
+              </SettingsSwitchContent>
+              <FormControl>
+                <Switch
+                  checked={selfService}
+                  disabled={updateOption.isPending}
+                  onCheckedChange={(checked) =>
+                    void handleSelfServiceChange(checked)
+                  }
+                />
+              </FormControl>
+            </SettingsSwitchItem>
           </SettingsControlGroup>
-          {sections.map(([sectionKey, sectionConfig]) => {
-            const sectionInfo = sectionMeta[sectionKey] ?? {
-              title: toTitleCase(sectionKey),
-              description: t('Custom sidebar section'),
-            }
+          {groupCards.map((card) => {
+            const extraEntries = card.extrasFrom
+              ? Object.entries(config[card.extrasFrom] ?? {})
+                  .filter(
+                    ([moduleKey]) =>
+                      moduleKey !== 'enabled' &&
+                      !card.knownModules.has(moduleKey)
+                  )
+                  .map(([moduleKey]): SidebarModuleEntry => ({
+                    section: card.extrasFrom,
+                    moduleKey,
+                    title: toTitleCase(moduleKey),
+                    description: t('Custom module'),
+                  }))
+              : []
+            const groupEnabled = Boolean(
+              form.watch(`groups.${card.id}.enabled` as never)
+            )
+            return (
+              <SettingsControlGroup key={card.id}>
+                <div className='grid gap-2'>
+                  <span className='text-sm font-medium'>{card.title}</span>
+                  <div className='grid gap-2 md:grid-cols-2'>
+                    {renderGroupSwitch(
+                      `groups.${card.id}.enabled`,
+                      t('Show group')
+                    )}
+                    {renderGroupSwitch(
+                      `groups.${card.id}.showTitle`,
+                      t('Show group title')
+                    )}
+                  </div>
+                </div>
+                <SettingsControlChildren className='grid gap-3 md:grid-cols-2'>
+                  {[...card.entries, ...extraEntries].map((entry) =>
+                    renderEntrySwitch(
+                      `${entry.section}.${entry.moduleKey}`,
+                      entry,
+                      !groupEnabled
+                    )
+                  )}
+                </SettingsControlChildren>
+              </SettingsControlGroup>
+            )
+          })}
+          {customSections.map(([sectionKey, sectionConfig]) => {
             const modules = Object.entries(sectionConfig).filter(
               ([moduleKey]) => moduleKey !== 'enabled'
             )
@@ -302,9 +488,9 @@ export function SidebarModulesSection({
                   render={({ field }) => (
                     <SettingsSwitchItem>
                       <SettingsSwitchContent>
-                        <FormLabel>{sectionInfo.title}</FormLabel>
+                        <FormLabel>{toTitleCase(sectionKey)}</FormLabel>
                         <FormDescription>
-                          {sectionInfo.description}
+                          {t('Custom sidebar section')}
                         </FormDescription>
                       </SettingsSwitchContent>
                       <FormControl>
@@ -318,40 +504,18 @@ export function SidebarModulesSection({
                 />
 
                 <SettingsControlChildren className='grid gap-3 md:grid-cols-2'>
-                  {modules.map(([moduleKey]) => {
-                    const moduleInfo = moduleMeta[sectionKey]?.[moduleKey] ?? {
-                      title: toTitleCase(moduleKey),
-                      description: t('Custom module'),
-                    }
-                    return (
-                      <FormField
-                        key={`${sectionKey}.${moduleKey}`}
-                        control={form.control}
-                        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                        name={`${sectionKey}.${moduleKey}` as any}
-                        render={({ field }) => (
-                          <SettingsSwitchItem className='py-2'>
-                            <SettingsSwitchContent>
-                              <FormLabel>{moduleInfo.title}</FormLabel>
-                              <FormDescription>
-                                {moduleInfo.description}
-                              </FormDescription>
-                            </SettingsSwitchContent>
-                            <FormControl>
-                              <Switch
-                                checked={Boolean(field.value)}
-                                onCheckedChange={field.onChange}
-                                disabled={
-                                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                                  !form.watch(`${sectionKey}.enabled` as any)
-                                }
-                              />
-                            </FormControl>
-                          </SettingsSwitchItem>
-                        )}
-                      />
+                  {modules.map(([moduleKey]) =>
+                    renderEntrySwitch(
+                      `${sectionKey}.${moduleKey}`,
+                      {
+                        section: sectionKey,
+                        moduleKey,
+                        title: toTitleCase(moduleKey),
+                        description: t('Custom module'),
+                      },
+                      !form.watch(`${sectionKey}.enabled` as never)
                     )
-                  })}
+                  )}
                 </SettingsControlChildren>
               </SettingsControlGroup>
             )

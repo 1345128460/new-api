@@ -19,8 +19,11 @@ For commercial licensing, please contact support@quantumnous.com
 import { useMemo } from 'react'
 
 import type { NavGroup, NavItem } from '@/components/layout/types'
+import {
+  migrateLegacySidebarModules,
+  parseSidebarGroupsAdmin,
+} from '@/features/system-settings/maintenance/config'
 import { useStatus } from '@/hooks/use-status'
-import { SIDEBAR_GROUPS_DEFAULT } from '@/features/system-settings/maintenance/config'
 import { useAuthStore } from '@/stores/auth-store'
 
 type SidebarSectionConfig = {
@@ -45,6 +48,7 @@ const DEFAULT_SIDEBAR_MODULES: SidebarModulesAdminConfig = {
   },
   console: {
     enabled: true,
+    overview: true,
     detail: true,
     token: true,
     log: true,
@@ -101,7 +105,7 @@ const mergeWithDefaultSidebarModules = (
 const URL_TO_CONFIG_MAP: Record<string, { section: string; module: string }> = {
   '/playground': { section: 'chat', module: 'playground' },
   '/dashboard': { section: 'console', module: 'detail' },
-  '/dashboard/overview': { section: 'console', module: 'detail' },
+  '/dashboard/overview': { section: 'console', module: 'overview' },
   '/dashboard/models': { section: 'console', module: 'detail' },
   '/dashboard/users': { section: 'console', module: 'detail' },
   '/keys': { section: 'console', module: 'token' },
@@ -138,6 +142,7 @@ function parseSidebarConfig(
 
   try {
     const parsed = JSON.parse(value) as SidebarModulesAdminConfig
+    migrateLegacySidebarModules(parsed as Record<string, unknown>)
     return mergeWithDefaultSidebarModules(parsed)
   } catch {
     // eslint-disable-next-line no-console
@@ -304,47 +309,14 @@ export function useSidebarConfig(navGroups: NavGroup[]): NavGroup[] {
   }, [auth?.user?.permissions?.sidebar_settings, auth?.user?.sidebar_modules])
 
   // Per-group settings (enabled / showTitle) from the admin `groups` map,
-  // normalized against defaults. Unknown groups fall back to code defaults.
-  const groupsSettings = useMemo(() => {
-    const raw: Record<string, { enabled?: boolean; showTitle?: boolean }> = {}
-    const value = status?.SidebarModulesAdmin as string | null | undefined
-    if (value && value.trim() !== '') {
-      try {
-        const parsed = JSON.parse(value) as Record<string, unknown>
-        if (parsed.groups && typeof parsed.groups === 'object') {
-          Object.entries(parsed.groups as Record<string, unknown>).forEach(
-            ([groupKey, groupValue]) => {
-              if (!groupValue || typeof groupValue !== 'object') return
-              const group = groupValue as Record<string, unknown>
-              raw[groupKey] = {
-                enabled:
-                  typeof group.enabled === 'boolean'
-                    ? group.enabled
-                    : undefined,
-                showTitle:
-                  typeof group.showTitle === 'boolean'
-                    ? group.showTitle
-                    : undefined,
-              }
-            }
-          )
-        }
-      } catch {
-        // The section parser already reports JSON parse failures.
-      }
-    }
-
-    const merged: Record<string, { enabled: boolean; showTitle: boolean }> = {}
-    Object.entries(SIDEBAR_GROUPS_DEFAULT).forEach(
-      ([groupKey, groupDefault]) => {
-        merged[groupKey] = {
-          enabled: raw[groupKey]?.enabled ?? groupDefault.enabled,
-          showTitle: raw[groupKey]?.showTitle ?? groupDefault.showTitle,
-        }
-      }
-    )
-    return merged
-  }, [status?.SidebarModulesAdmin])
+  // normalized against defaults, including the legacy area-switch fallback.
+  const groupsSettings = useMemo(
+    () =>
+      parseSidebarGroupsAdmin(
+        status?.SidebarModulesAdmin as string | null | undefined
+      ),
+    [status?.SidebarModulesAdmin]
+  )
 
   const filteredNavGroups = useMemo(
     () =>

@@ -230,7 +230,9 @@ export function KycSettingsSection({ defaultValues }: KycSectionProps) {
                     <Input type='password' {...field} />
                   </FormControl>
                   <FormDescription>
-                    {t('Stored in the system configuration, never displayed in plaintext.')}
+                    {t(
+                      'Stored in the system configuration, never displayed in plaintext.'
+                    )}
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
@@ -262,7 +264,9 @@ export function KycSettingsSection({ defaultValues }: KycSectionProps) {
             render={({ field }) => (
               <SettingsSwitchItem>
                 <SettingsSwitchContent>
-                  <FormLabel>{t('Enable identity verification gate')}</FormLabel>
+                  <FormLabel>
+                    {t('Enable identity verification gate')}
+                  </FormLabel>
                   <FormDescription>
                     {t(
                       'Unverified accounts are blocked from every authenticated API and the dashboard until they complete verification.'
@@ -361,7 +365,9 @@ export function KycSettingsSection({ defaultValues }: KycSectionProps) {
               name='KYCMaxAttemptsPerDay'
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>{t('Max verification attempts per day')}</FormLabel>
+                  <FormLabel>
+                    {t('Max verification attempts per day')}
+                  </FormLabel>
                   <FormControl>
                     <Input
                       type='number'
@@ -444,11 +450,15 @@ export function KycSettingsSection({ defaultValues }: KycSectionProps) {
                           items={[
                             {
                               value: 'ENT_4META',
-                              label: t('Four elements (name + credit code + legal person name + legal person ID)'),
+                              label: t(
+                                'Four elements (name + credit code + legal person name + legal person ID)'
+                              ),
                             },
                             {
                               value: 'ENT_3META',
-                              label: t('Three elements (name + credit code + legal person name)'),
+                              label: t(
+                                'Three elements (name + credit code + legal person name)'
+                              ),
                             },
                             {
                               value: 'ENT_2META',
@@ -463,10 +473,14 @@ export function KycSettingsSection({ defaultValues }: KycSectionProps) {
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value='ENT_4META'>
-                              {t('Four elements (name + credit code + legal person name + legal person ID)')}
+                              {t(
+                                'Four elements (name + credit code + legal person name + legal person ID)'
+                              )}
                             </SelectItem>
                             <SelectItem value='ENT_3META'>
-                              {t('Three elements (name + credit code + legal person name)')}
+                              {t(
+                                'Three elements (name + credit code + legal person name)'
+                              )}
                             </SelectItem>
                             <SelectItem value='ENT_2META'>
                               {t('Two elements (name + credit code)')}
