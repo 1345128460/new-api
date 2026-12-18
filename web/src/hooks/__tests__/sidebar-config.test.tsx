@@ -46,7 +46,7 @@ import {
 } from '@/features/system-settings/models/pricing-issues'
 import { api } from '@/lib/api'
 import { ROLE } from '@/lib/roles'
-import { useAuthStore } from '@/stores/auth-store'
+import { useAuthStore, type AuthUser } from '@/stores/auth-store'
 
 import { useSidebarConfig } from '../use-sidebar-config'
 import { useSidebarData } from '../use-sidebar-data'
@@ -340,5 +340,88 @@ describe('sidebar group settings', () => {
     expect(result.current.find((g) => g.id === 'develop')?.showTitle).toBe(
       false
     )
+  })
+})
+
+describe('kyc sidebar entry', () => {
+  type KycFields = Pick<AuthUser, 'kyc_status' | 'kyc_verified'>
+
+  function AccountItems() {
+    const { navGroups } = useSidebarView()
+    const items = navGroups.find((group) => group.id === 'account')?.items ?? []
+    return (
+      <ul aria-label='Account items'>
+        {items.map((item) => (
+          <li key={item.title}>
+            {`${item.title}|${'url' in item ? item.url : ''}|${item.badge ?? ''}`}
+          </li>
+        ))}
+      </ul>
+    )
+  }
+
+  async function renderAccountSidebar(kyc: KycFields) {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+    client.setQueryData(['status'], { SidebarModulesAdmin: '' })
+    useAuthStore.getState().auth.setUser({
+      id: 1,
+      username: 'bob',
+      role: 1,
+      ...kyc,
+    })
+    const router = createRouter({
+      routeTree: createRootRoute({ component: AccountItems }),
+      history: createMemoryHistory({ initialEntries: ['/dashboard/overview'] }),
+    })
+    await router.load()
+    render(
+      <QueryClientProvider client={client}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    )
+    return client
+  }
+
+  function accountLines() {
+    return [
+      ...screen
+        .getByRole('list', { name: 'Account items' })
+        .querySelectorAll('li'),
+    ].map((li) => li.textContent ?? '')
+  }
+
+  it('unverified accounts get an Identity Verification entry at the top of the account group', async () => {
+    await renderAccountSidebar({ kyc_status: 'unverified' })
+    await screen.findByRole('list', { name: 'Account items' })
+
+    expect(accountLines()[0]).toBe(
+      'Identity Verification|/verify-identity|Unverified'
+    )
+    // The regular account entries stay listed below it.
+    expect(accountLines().some((line) => line.startsWith('Wallet|'))).toBe(true)
+  })
+
+  it('legacy unverified accounts (kyc_verified only) get the entry too', async () => {
+    await renderAccountSidebar({ kyc_verified: false })
+    await screen.findByRole('list', { name: 'Account items' })
+    expect(accountLines()[0]?.startsWith('Identity Verification|')).toBe(true)
+  })
+
+  it('verified accounts keep the plain account group', async () => {
+    await renderAccountSidebar({ kyc_status: 'verified' })
+    await screen.findByRole('list', { name: 'Account items' })
+    expect(
+      accountLines().some((line) => line.startsWith('Identity Verification|'))
+    ).toBe(false)
+  })
+
+  it('missing kyc fields mean the gate does not apply', async () => {
+    await renderAccountSidebar({})
+    await screen.findByRole('list', { name: 'Account items' })
+    expect(
+      accountLines().some((line) => line.startsWith('Identity Verification|'))
+    ).toBe(false)
   })
 })

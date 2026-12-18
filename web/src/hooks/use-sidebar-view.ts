@@ -17,6 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useLocation } from '@tanstack/react-router'
+import { BadgeCheck } from 'lucide-react'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -27,8 +28,9 @@ import type {
   SidebarBadges,
 } from '@/components/layout/types'
 import { useModelPricingIssueBadge } from '@/features/system-settings/models/pricing-issues'
+import { KYC_ALLOWED_PATH } from '@/hooks/use-kyc-gate'
 import { ROLE } from '@/lib/roles'
-import { useAuthStore } from '@/stores/auth-store'
+import { resolveKycStatus, useAuthStore } from '@/stores/auth-store'
 
 import { useSidebarConfig } from './use-sidebar-config'
 import { useSidebarData } from './use-sidebar-data'
@@ -53,6 +55,9 @@ export function useSidebarView(): ResolvedSidebarView {
   const { t } = useTranslation()
   const pathname = useLocation({ select: (l) => l.pathname })
   const userRole = useAuthStore((s) => s.auth.user?.role)
+  const kycBlocked = useAuthStore(
+    (s) => resolveKycStatus(s.auth.user) === 'unverified'
+  )
   const modelPricingBadge = useModelPricingIssueBadge()
   const badges: SidebarBadges = { modelPricing: modelPricingBadge }
   const rootSidebarData = useSidebarData(badges)
@@ -64,12 +69,24 @@ export function useSidebarView(): ResolvedSidebarView {
     return configFilteredRoot
       .filter((group) => (group.id === 'admin' ? isAdmin : true))
       .map((group) => {
-        const items = group.items.filter(
+        let items = group.items.filter(
           (item) => item.requiredRole === undefined || role >= item.requiredRole
         )
+        // Unverified accounts keep one reachable entry: identity verification.
+        if (group.id === 'account' && kycBlocked) {
+          items = [
+            {
+              title: t('Identity Verification'),
+              url: KYC_ALLOWED_PATH,
+              icon: BadgeCheck,
+              badge: t('Unverified'),
+            },
+            ...items,
+          ]
+        }
         return items.length === group.items.length ? group : { ...group, items }
       })
-  }, [configFilteredRoot, userRole])
+  }, [configFilteredRoot, userRole, kycBlocked, t])
 
   const view = resolveSidebarView(pathname)
 

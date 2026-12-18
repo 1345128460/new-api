@@ -48,6 +48,7 @@ import {
   resolveChatUrl,
   type ChatPreset,
 } from '@/features/chat/lib/chat-links'
+import { useKycGate } from '@/hooks/use-kyc-gate'
 import { handleServerError } from '@/lib/handle-server-error'
 
 import { normalizeHref } from '../lib/url-utils'
@@ -63,6 +64,7 @@ function ChatMenuItem({
   onOpen,
   onNavigate,
   preload,
+  guard,
 }: {
   preset: ChatPreset
   active: boolean
@@ -70,6 +72,7 @@ function ChatMenuItem({
   onOpen: (preset: ChatPreset) => void | Promise<void>
   onNavigate: () => void
   preload?: false
+  guard: (url?: string) => boolean
 }) {
   if (preset.type === 'web') {
     return (
@@ -81,7 +84,13 @@ function ChatMenuItem({
               to='/chat/$chatId'
               params={{ chatId: preset.id }}
               preload={preload}
-              onClick={onNavigate}
+              onClick={(event) => {
+                if (!guard(`/chat/${preset.id}`)) {
+                  event.preventDefault()
+                  return
+                }
+                onNavigate()
+              }}
             />
           }
         >
@@ -97,7 +106,7 @@ function ChatMenuItem({
     <SidebarMenuSubItem>
       <SidebarMenuSubButton
         onClick={() => {
-          if (!loading) void onOpen(preset)
+          if (!loading && guard()) void onOpen(preset)
         }}
         aria-disabled={loading ? 'true' : undefined}
         isActive={false}
@@ -123,14 +132,19 @@ function DropdownPresetItem({
   preset,
   loading,
   onOpen,
+  guard,
 }: {
   preset: ChatPreset
   loading: boolean
   onOpen: (preset: ChatPreset) => void | Promise<void>
+  guard: (url?: string) => boolean
 }) {
   if (preset.type === 'web') {
     return (
       <DropdownMenuItem
+        onClick={(event) => {
+          if (!guard(`/chat/${preset.id}`)) event.preventDefault()
+        }}
         render={<Link to='/chat/$chatId' params={{ chatId: preset.id }} />}
       >
         {preset.name}
@@ -142,7 +156,7 @@ function DropdownPresetItem({
     <DropdownMenuItem
       disabled={loading}
       onClick={() => {
-        if (!loading) void onOpen(preset)
+        if (!loading && guard()) void onOpen(preset)
       }}
     >
       {preset.name}
@@ -162,6 +176,7 @@ export function ChatPresetsItem({ item }: { item: NavChatPresets }) {
   const { t } = useTranslation()
   const { chatPresets, serverAddress } = useChatPresets()
   const { state, isMobile, setOpenMobile } = useSidebar()
+  const { guard } = useKycGate()
   const href = useLocation({ select: (location) => location.href })
   const [loadingPresetId, setLoadingPresetId] = useState<string | null>(null)
   const loadingPresetIdRef = useRef<string | null>(null)
@@ -248,6 +263,7 @@ export function ChatPresetsItem({ item }: { item: NavChatPresets }) {
                 preset={preset}
                 loading={loadingPresetId === preset.id}
                 onOpen={handleOpenExternal}
+                guard={guard}
               />
             ))}
           </DropdownMenuContent>
@@ -282,6 +298,7 @@ export function ChatPresetsItem({ item }: { item: NavChatPresets }) {
               onOpen={handleOpenExternal}
               onNavigate={() => setOpenMobile(false)}
               preload={isMobile ? false : undefined}
+              guard={guard}
             />
           ))}
         </SidebarMenuSub>

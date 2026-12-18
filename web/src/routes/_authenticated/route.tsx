@@ -20,7 +20,7 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 
 import { AuthenticatedLayout } from '@/components/layout'
 import { resolveAuthentication } from '@/lib/auth-session'
-import { useAuthStore } from '@/stores/auth-store'
+import { resolveKycStatus, useAuthStore } from '@/stores/auth-store'
 
 export const Route = createFileRoute('/_authenticated')({
   beforeLoad: async ({ location }) => {
@@ -42,11 +42,8 @@ export const Route = createFileRoute('/_authenticated')({
     // Identity-verification gate: unverified accounts may only reach the
     // verification page (the backend enforces the same rule per request).
     // The backend reports the explicit status: 'exempt' for admins.
-    const kycStatus =
-      auth.user.kyc_status ??
-      (auth.user.kyc_verified === false ? 'unverified' : 'verified')
     if (
-      kycStatus === 'unverified' &&
+      resolveKycStatus(auth.user) === 'unverified' &&
       location.pathname !== '/verify-identity'
     ) {
       throw redirect({ to: '/verify-identity', replace: true })

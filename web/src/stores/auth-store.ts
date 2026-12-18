@@ -60,6 +60,20 @@ export interface AuthUser {
   permissions?: UserPermissions
 }
 
+export type KycStatus = 'verified' | 'exempt' | 'unverified'
+
+/**
+ * Resolves the identity-verification status the gates act on. Older backends
+ * do not send `kyc_status`; there the legacy `kyc_verified` flag decides, and
+ * a missing flag means the gate does not apply.
+ */
+export function resolveKycStatus(user: AuthUser | null): KycStatus {
+  return (
+    user?.kyc_status ??
+    (user?.kyc_verified === false ? 'unverified' : 'verified')
+  )
+}
+
 export interface LoginSession {
   sid: string
   current: boolean

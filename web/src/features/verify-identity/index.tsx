@@ -17,19 +17,31 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useNavigate } from '@tanstack/react-router'
+import {
+  ArrowLeft,
+  Building2,
+  ChevronRight,
+  TriangleAlert,
+  UserRound,
+  type LucideIcon,
+} from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { SectionPageLayout } from '@/components/layout'
+import { Alert, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -40,7 +52,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Spinner } from '@/components/ui/spinner'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useStatus } from '@/hooks/use-status'
 import { getSelf } from '@/lib/api'
 import { getServerErrorMessage } from '@/lib/server-error-message'
 import { useAuthStore } from '@/stores/auth-store'
@@ -65,8 +77,9 @@ const SESSION_TERMINAL_STATUSES = new Set([5, 6])
 
 // Mobile devices jump straight into the Alipay app; desktops show the
 // certifyUrl as a QR code for the Alipay scanner.
-const isMobileDevice =
-  /android|iphone|ipod|ipad|mobile/i.test(navigator.userAgent)
+const isMobileDevice = /android|iphone|ipod|ipad|mobile/i.test(
+  navigator.userAgent
+)
 
 export function VerifyIdentity() {
   return <DashboardVerificationFlow />
@@ -76,6 +89,8 @@ function DashboardVerificationFlow() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const setUser = useAuthStore((state) => state.auth.setUser)
+  const { status: siteStatus } = useStatus()
+  const platformName = siteStatus?.system_name || 'New API'
 
   const [phase, setPhase] = useState<
     'loading' | 'form' | 'qrcode' | 'verifying' | 'success'
@@ -85,6 +100,10 @@ function DashboardVerificationFlow() {
   const [submitting, setSubmitting] = useState(false)
 
   const [verifyType, setVerifyType] = useState<VerificationType>('personal')
+  const [selectedType, setSelectedType] = useState<VerificationType | null>(
+    null
+  )
+  const [consented, setConsented] = useState(false)
   const [qrUrl, setQrUrl] = useState('')
   const [qrExpiresAt, setQrExpiresAt] = useState(0)
   const [qrRemaining, setQrRemaining] = useState(0)
@@ -242,7 +261,9 @@ function DashboardVerificationFlow() {
         setPhase('form')
       } catch (error) {
         if (!mountedRef.current) return
-        setErrorMessage(getServerErrorMessage(error, 'Failed to load verification status'))
+        setErrorMessage(
+          getServerErrorMessage(error, 'Failed to load verification status')
+        )
         setPhase('form')
       }
     })()
@@ -283,7 +304,9 @@ function DashboardVerificationFlow() {
       setPhase('verifying')
       beginPolling()
     } catch (error) {
-      setErrorMessage(getServerErrorMessage(error, 'Verification request failed'))
+      setErrorMessage(
+        getServerErrorMessage(error, 'Verification request failed')
+      )
       setSubmitting(false)
     }
   }
@@ -302,7 +325,9 @@ function DashboardVerificationFlow() {
       setPhase('qrcode')
       beginPolling()
     } catch (error) {
-      setErrorMessage(getServerErrorMessage(error, 'Verification request failed'))
+      setErrorMessage(
+        getServerErrorMessage(error, 'Verification request failed')
+      )
     } finally {
       setSubmitting(false)
     }
@@ -312,124 +337,353 @@ function DashboardVerificationFlow() {
     void (isMobileDevice ? startDirect(type) : startQr(type))
   }
 
+  // Legal notice shown at the top of the personal verification form.
+  const underageNotice = (
+    <Alert variant='destructive'>
+      <TriangleAlert />
+      <AlertTitle>
+        {t(
+          'According to applicable laws and regulations, online identity verification is not available to individuals under 18 years old.'
+        )}
+      </AlertTitle>
+    </Alert>
+  )
+
   if (phase === 'loading') {
     return (
-      <div className='flex min-h-[60vh] items-center justify-center'>
-        <Spinner className='size-8' />
-      </div>
+      <SectionPageLayout>
+        <SectionPageLayout.Title>
+          {t('Identity Verification')}
+        </SectionPageLayout.Title>
+        <SectionPageLayout.Content>
+          <div className='flex min-h-[50vh] items-center justify-center'>
+            <Spinner className='size-8' />
+          </div>
+        </SectionPageLayout.Content>
+      </SectionPageLayout>
     )
   }
 
   if (phase === 'success') {
     return (
-      <div className='flex min-h-[60vh] items-center justify-center px-4'>
-        <Card className='w-full max-w-md text-center'>
-          <CardHeader>
-            <CardTitle>{t('Verification complete')}</CardTitle>
-            <CardDescription>{t('Identity verified. Redirecting...')}</CardDescription>
-          </CardHeader>
-        </Card>
-      </div>
+      <SectionPageLayout>
+        <SectionPageLayout.Title>
+          {t('Identity Verification')}
+        </SectionPageLayout.Title>
+        <SectionPageLayout.Content>
+          <div className='flex min-h-[50vh] items-center justify-center px-4'>
+            <Card className='w-full max-w-md text-center'>
+              <CardHeader>
+                <CardTitle>{t('Verification complete')}</CardTitle>
+                <CardDescription>
+                  {t('Identity verified. Redirecting...')}
+                </CardDescription>
+              </CardHeader>
+            </Card>
+          </div>
+        </SectionPageLayout.Content>
+      </SectionPageLayout>
     )
   }
 
   if (phase === 'verifying' || phase === 'qrcode') {
     return (
-      <div className='flex min-h-[60vh] items-center justify-center px-4'>
-        <Card className='w-full max-w-md'>
-          <CardHeader className='text-center'>
-            <CardTitle>{t('Scan with Alipay')}</CardTitle>
-            <CardDescription>
-              {t('Scan the QR code with Alipay to complete face verification')}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className='flex flex-col items-center gap-4'>
-            {phase === 'qrcode' && qrUrl ? (
-              <div className='rounded-lg bg-white p-4'>
-                <QRCodeSVG value={qrUrl} size={200} />
+      <SectionPageLayout>
+        <SectionPageLayout.Title>
+          {t('Identity Verification')}
+        </SectionPageLayout.Title>
+        <SectionPageLayout.Content>
+          <div className='flex min-h-[50vh] items-center justify-center px-4'>
+            <Card className='w-full max-w-md'>
+              <CardHeader className='text-center'>
+                <CardTitle>{t('Scan with Alipay')}</CardTitle>
+                <CardDescription>
+                  {t(
+                    'Scan the QR code with Alipay to complete face verification'
+                  )}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className='flex flex-col items-center gap-4'>
+                {phase === 'qrcode' && qrUrl ? (
+                  <div className='rounded-lg bg-white p-4'>
+                    <QRCodeSVG value={qrUrl} size={200} />
+                  </div>
+                ) : null}
+                {phase === 'qrcode' && qrRemaining === 0 ? (
+                  <Button
+                    variant='outline'
+                    onClick={() => void startQr(verifyType)}
+                  >
+                    {t('Regenerate QR code')}
+                  </Button>
+                ) : null}
+                {phase === 'qrcode' && qrRemaining > 0 ? (
+                  <div className='text-muted-foreground text-sm'>
+                    {t('Valid for {{time}}', {
+                      time: formatCountdown(qrRemaining),
+                    })}
+                  </div>
+                ) : null}
+                <div className='flex items-center gap-2 text-sm'>
+                  <Spinner className='size-4' />
+                  <span>{t('Waiting for the verification result...')}</span>
+                </div>
+                {manualHint ? (
+                  <div className='text-muted-foreground text-xs'>
+                    {t(
+                      'No verification result yet, please wait a moment and try again'
+                    )}
+                  </div>
+                ) : null}
+                <Button
+                  variant='outline'
+                  disabled={checking}
+                  onClick={() => void manualCheck()}
+                >
+                  {checking ? <Spinner className='size-4' /> : null}
+                  {t('I have completed the verification')}
+                </Button>
+                <Button variant='outline' onClick={backToForm}>
+                  {t('Back')}
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
+        </SectionPageLayout.Content>
+      </SectionPageLayout>
+    )
+  }
+
+  const methods: {
+    type: VerificationType
+    title: string
+    description: string
+    icon: LucideIcon
+  }[] = []
+  if (status?.personal_enabled) {
+    methods.push({
+      type: 'personal',
+      title: t('Personal verification'),
+      description: t(
+        'Verify your legal name and ID number with an Alipay face scan.'
+      ),
+      icon: UserRound,
+    })
+  }
+  if (status?.enterprise_enabled) {
+    methods.push({
+      type: 'enterprise',
+      title: t('Enterprise verification'),
+      description: t(
+        'Verify the company and its legal representative with an Alipay face scan.'
+      ),
+      icon: Building2,
+    })
+  }
+
+  if (phase === 'form' && !selectedType) {
+    return (
+      <SectionPageLayout>
+        <SectionPageLayout.Title>
+          {t('Identity Verification')}
+        </SectionPageLayout.Title>
+        <SectionPageLayout.Actions>
+          {status?.verified ? (
+            <Badge variant='secondary'>{t('Verified')}</Badge>
+          ) : null}
+        </SectionPageLayout.Actions>
+        <SectionPageLayout.Content>
+          <div className='flex flex-col gap-4'>
+            {errorMessage ? (
+              <div className='text-destructive text-sm'>{errorMessage}</div>
+            ) : null}
+            <p className='text-muted-foreground text-sm'>
+              {t(
+                'Complete identity verification to start using the platform features.'
+              )}
+            </p>
+            {methods.length > 0 ? (
+              <div className='grid gap-4 sm:grid-cols-2'>
+                {methods.map((method) => (
+                  <Card
+                    key={method.type}
+                    className='hover:border-primary/50 hover:bg-accent/50 cursor-pointer transition-colors'
+                    onClick={() => {
+                      setErrorMessage('')
+                      setConsented(false)
+                      setSelectedType(method.type)
+                    }}
+                  >
+                    <CardHeader>
+                      <div className='flex items-center gap-2'>
+                        <method.icon className='text-primary size-5' />
+                        <CardTitle className='text-base'>
+                          {method.title}
+                        </CardTitle>
+                      </div>
+                      <CardDescription>{method.description}</CardDescription>
+                      <CardAction>
+                        <ChevronRight className='text-muted-foreground size-4' />
+                      </CardAction>
+                    </CardHeader>
+                  </Card>
+                ))}
               </div>
-            ) : null}
-            {phase === 'qrcode' && qrRemaining === 0 ? (
-              <Button variant='outline' onClick={() => void startQr(verifyType)}>
-                {t('Regenerate QR code')}
-              </Button>
-            ) : null}
-            {phase === 'qrcode' && qrRemaining > 0 ? (
-              <div className='text-muted-foreground text-sm'>
-                {t('Valid for {{time}}', { time: formatCountdown(qrRemaining) })}
-              </div>
-            ) : null}
-            <div className='flex items-center gap-2 text-sm'>
-              <Spinner className='size-4' />
-              <span>{t('Waiting for the verification result...')}</span>
-            </div>
-            {manualHint ? (
-              <div className='text-muted-foreground text-xs'>
-                {t('No verification result yet, please wait a moment and try again')}
-              </div>
-            ) : null}
-            <Button variant='outline' disabled={checking} onClick={() => void manualCheck()}>
-              {checking ? <Spinner className='size-4' /> : null}
-              {t('I have completed the verification')}
-            </Button>
-            <Button variant='outline' onClick={backToForm}>
-              {t('Back')}
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
+            ) : (
+              <p className='text-muted-foreground text-sm'>
+                {t(
+                  'Identity verification is not currently available. Please contact the administrator.'
+                )}
+              </p>
+            )}
+          </div>
+        </SectionPageLayout.Content>
+      </SectionPageLayout>
     )
   }
 
   return (
-    <div className='flex min-h-[60vh] items-center justify-center px-4 py-8'>
-      <Card className='w-full max-w-lg'>
-        <CardHeader>
-          <div className='flex items-center justify-between'>
-            <CardTitle>{t('Identity Verification')}</CardTitle>
-            {status?.verified ? (
-              <Badge variant='secondary'>{t('Verified')}</Badge>
-            ) : null}
-          </div>
-          <CardDescription>
-            {t(
-              'Identity verification is required before using this service. Choose one method to verify.'
-            )}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+    <SectionPageLayout>
+      <SectionPageLayout.Title>
+        {selectedType === 'enterprise'
+          ? t('Enterprise verification')
+          : t('Personal verification')}
+      </SectionPageLayout.Title>
+      <SectionPageLayout.Actions>
+        <Button
+          variant='outline'
+          size='sm'
+          onClick={() => setSelectedType(null)}
+        >
+          <ArrowLeft className='size-4' />
+          {t('Back')}
+        </Button>
+        {status?.verified ? (
+          <Badge variant='secondary'>{t('Verified')}</Badge>
+        ) : null}
+      </SectionPageLayout.Actions>
+      <SectionPageLayout.Content>
+        <div className='flex flex-col gap-4'>
           {errorMessage ? (
-            <div className='text-destructive mb-4 text-sm'>{errorMessage}</div>
+            <div className='text-destructive text-sm'>{errorMessage}</div>
           ) : null}
-          <Tabs defaultValue='personal'>
-            <TabsList className='w-full'>
-              {status?.personal_enabled ? (
-                <TabsTrigger value='personal' className='flex-1'>
-                  {t('Personal verification')}
-                </TabsTrigger>
-              ) : null}
-              {status?.enterprise_enabled ? (
-                <TabsTrigger value='enterprise' className='flex-1'>
-                  {t('Enterprise verification')}
-                </TabsTrigger>
-              ) : null}
-            </TabsList>
-
-            {status?.personal_enabled ? (
-              <TabsContent value='personal' className='mt-4 space-y-4'>
+          {selectedType === 'enterprise' ? (
+            <div className='max-w-xl space-y-4'>
+              <p className='text-muted-foreground text-sm'>
+                {t(
+                  'The legal representative scans the code with Alipay and completes face verification, then the enterprise information is checked against the registration record.'
+                )}
+              </p>
+              <div className='space-y-2'>
+                <Label htmlFor='kyc-company-name'>{t('Company name')}</Label>
+                <Input
+                  id='kyc-company-name'
+                  value={companyName}
+                  onChange={(event) => setCompanyName(event.target.value)}
+                  placeholder={t('Enter the enterprise or organization name')}
+                />
+              </div>
+              <div className='space-y-2'>
+                <Label htmlFor='kyc-credit-code'>
+                  {t('Unified social credit code')}
+                </Label>
+                <Input
+                  id='kyc-credit-code'
+                  value={creditCode}
+                  onChange={(event) => setCreditCode(event.target.value)}
+                  placeholder={t(
+                    'Enter the unified social credit code of the enterprise or organization'
+                  )}
+                />
+              </div>
+              <div className='space-y-2'>
+                <Label htmlFor='kyc-enterprise-name'>
+                  {t('Legal representative name')}
+                </Label>
+                <Input
+                  id='kyc-enterprise-name'
+                  value={enterpriseName}
+                  onChange={(event) => setEnterpriseName(event.target.value)}
+                  placeholder={t('Enter the legal representative name')}
+                />
+              </div>
+              <div className='space-y-2'>
+                <Label htmlFor='kyc-enterprise-id'>
+                  {t('Legal representative ID number')}
+                </Label>
+                <Input
+                  id='kyc-enterprise-id'
+                  value={enterpriseIdNumber}
+                  onChange={(event) =>
+                    setEnterpriseIdNumber(event.target.value)
+                  }
+                  placeholder={t('Enter the legal representative ID number')}
+                />
+              </div>
+              <div className='border-border/60 bg-muted/40 flex items-start gap-3 rounded-md border p-3'>
+                <Checkbox
+                  id='kyc-consent'
+                  checked={consented}
+                  onCheckedChange={(checked) => setConsented(checked === true)}
+                  className='mt-0.5'
+                />
+                <Label
+                  htmlFor='kyc-consent'
+                  className='text-muted-foreground text-left text-xs leading-5 font-normal'
+                >
+                  {t(
+                    'You understand and agree that {{platform_name}} may, by itself or through a third party, review whether the information you provide during identity verification is true, accurate and valid. You bear all consequences of providing false information.',
+                    { platform_name: platformName }
+                  )}
+                </Label>
+              </div>
+              <Button
+                className='w-full sm:w-auto'
+                disabled={
+                  submitting ||
+                  !consented ||
+                  !companyName ||
+                  !creditCode ||
+                  !enterpriseName ||
+                  !enterpriseIdNumber
+                }
+                onClick={() => submit('enterprise')}
+              >
+                {submitting ? <Spinner className='size-4' /> : null}
+                {t('Start verification')}
+              </Button>
+            </div>
+          ) : (
+            <>
+              {underageNotice}
+              <div className='max-w-xl space-y-4'>
+                <div className='space-y-2'>
+                  <Label htmlFor='kyc-personal-name'>{t('Full name')}</Label>
+                  <Input
+                    id='kyc-personal-name'
+                    value={personalName}
+                    onChange={(event) => setPersonalName(event.target.value)}
+                    placeholder={t('Enter the name on your ID card')}
+                  />
+                </div>
                 <div className='space-y-2'>
                   <Label>{t('ID type')}</Label>
                   <Select
                     items={[
                       { value: 'idcard', label: t('Resident ID card') },
-                      { value: 'passport', label: t('Passport (not supported yet)') },
+                      {
+                        value: 'passport',
+                        label: t('Passport (not supported yet)'),
+                      },
                       {
                         value: 'hmt',
-                        label: t('Hong Kong/Macao/Taiwan ID (not supported yet)'),
+                        label: t(
+                          'Hong Kong/Macao/Taiwan ID (not supported yet)'
+                        ),
                       },
                     ]}
                     value={idType}
-                    onValueChange={setIdType}
+                    onValueChange={(value) => setIdType(value ?? 'idcard')}
                   >
                     <SelectTrigger className='w-full'>
                       <SelectValue />
@@ -448,104 +702,53 @@ function DashboardVerificationFlow() {
                   </Select>
                 </div>
                 <div className='space-y-2'>
-                  <Label htmlFor='kyc-personal-name'>{t('Full name')}</Label>
-                  <Input
-                    id='kyc-personal-name'
-                    value={personalName}
-                    onChange={(event) => setPersonalName(event.target.value)}
-                    placeholder={t('Enter the name on your ID card')}
-                  />
-                </div>
-                <div className='space-y-2'>
-                  <Label htmlFor='kyc-personal-id'>
-                    {t('ID number')}
-                  </Label>
+                  <Label htmlFor='kyc-personal-id'>{t('ID number')}</Label>
                   <Input
                     id='kyc-personal-id'
                     value={personalIdNumber}
-                    onChange={(event) => setPersonalIdNumber(event.target.value)}
+                    onChange={(event) =>
+                      setPersonalIdNumber(event.target.value)
+                    }
                     placeholder={t('Enter your 18-digit ID number')}
                   />
                 </div>
+                <div className='border-border/60 bg-muted/40 flex items-start gap-3 rounded-md border p-3'>
+                  <Checkbox
+                    id='kyc-consent'
+                    checked={consented}
+                    onCheckedChange={(checked) =>
+                      setConsented(checked === true)
+                    }
+                    className='mt-0.5'
+                  />
+                  <Label
+                    htmlFor='kyc-consent'
+                    className='text-muted-foreground text-left text-xs leading-5 font-normal'
+                  >
+                    {t(
+                      'You understand and agree that {{platform_name}} may, by itself or through a third party, review whether the information you provide during identity verification is true, accurate and valid. You bear all consequences of providing false information.',
+                      { platform_name: platformName }
+                    )}
+                  </Label>
+                </div>
                 <Button
-                  className='w-full'
-                  disabled={submitting || !personalName || !personalIdNumber}
+                  className='w-full sm:w-auto'
+                  disabled={
+                    submitting ||
+                    !consented ||
+                    !personalName ||
+                    !personalIdNumber
+                  }
                   onClick={() => submit('personal')}
                 >
                   {submitting ? <Spinner className='size-4' /> : null}
                   {t('Start verification')}
                 </Button>
-              </TabsContent>
-            ) : null}
-
-            {status?.enterprise_enabled ? (
-              <TabsContent value='enterprise' className='mt-4 space-y-4'>
-                <p className='text-muted-foreground text-sm'>
-                  {t(
-                    'The legal representative scans the code with Alipay and completes face verification, then the enterprise information is checked against the registration record.'
-                  )}
-                </p>
-                <div className='space-y-2'>
-                  <Label htmlFor='kyc-company-name'>{t('Company name')}</Label>
-                  <Input
-                    id='kyc-company-name'
-                    value={companyName}
-                    onChange={(event) => setCompanyName(event.target.value)}
-                    placeholder={t('Enter the registered company name')}
-                  />
-                </div>
-                <div className='space-y-2'>
-                  <Label htmlFor='kyc-credit-code'>
-                    {t('Unified social credit code')}
-                  </Label>
-                  <Input
-                    id='kyc-credit-code'
-                    value={creditCode}
-                    onChange={(event) => setCreditCode(event.target.value)}
-                    placeholder={t('Enter the 18-digit unified social credit code')}
-                  />
-                </div>
-                <div className='space-y-2'>
-                  <Label htmlFor='kyc-enterprise-name'>
-                    {t('Legal representative name')}
-                  </Label>
-                  <Input
-                    id='kyc-enterprise-name'
-                    value={enterpriseName}
-                    onChange={(event) => setEnterpriseName(event.target.value)}
-                    placeholder={t('Enter the name of the legal representative')}
-                  />
-                </div>
-                <div className='space-y-2'>
-                  <Label htmlFor='kyc-enterprise-id'>
-                    {t('Legal representative ID number')}
-                  </Label>
-                  <Input
-                    id='kyc-enterprise-id'
-                    value={enterpriseIdNumber}
-                    onChange={(event) => setEnterpriseIdNumber(event.target.value)}
-                    placeholder={t('Enter the legal representative ID number')}
-                  />
-                </div>
-                <Button
-                  className='w-full'
-                  disabled={
-                    submitting ||
-                    !companyName ||
-                    !creditCode ||
-                    !enterpriseName ||
-                    !enterpriseIdNumber
-                  }
-                  onClick={() => submit('enterprise')}
-                >
-                  {submitting ? <Spinner className='size-4' /> : null}
-                  {t('Start verification')}
-                </Button>
-              </TabsContent>
-            ) : null}
-          </Tabs>
-        </CardContent>
-      </Card>
-    </div>
+              </div>
+            </>
+          )}
+        </div>
+      </SectionPageLayout.Content>
+    </SectionPageLayout>
   )
 }

@@ -46,6 +46,7 @@ import {
   SidebarMenuSubItem,
   useSidebar,
 } from '@/components/ui/sidebar'
+import { KYC_ALLOWED_PATH, useKycGate } from '@/hooks/use-kyc-gate'
 
 import { checkIsActive } from '../lib/url-utils'
 import type {
@@ -112,9 +113,7 @@ export function NavGroup({ title, items, showTitle = true }: NavGroupProps) {
   )
 }
 
-/**
- * Navigation badge component
- */
+/** Navigation badge component */
 function NavBadge({ children }: { children: ReactNode }) {
   return <Badge className='shrink-0 px-1 py-0 text-xs'>{children}</Badge>
 }
@@ -124,16 +123,25 @@ function NavBadge({ children }: { children: ReactNode }) {
  */
 function SidebarMenuLink({ item, href }: { item: NavLink; href: string }) {
   const { isMobile, setOpenMobile } = useSidebar()
+  const { blocked, guard } = useKycGate()
+  const locked = blocked && item.url !== KYC_ALLOWED_PATH
   return (
     <SidebarMenuItem>
       <SidebarMenuButton
         isActive={checkIsActive(href, item)}
         tooltip={item.title}
+        className={locked ? 'opacity-60' : undefined}
         render={
           <Link
             to={item.url}
             preload={isMobile ? false : undefined}
-            onClick={() => setOpenMobile(false)}
+            onClick={(event) => {
+              if (!guard(item.url)) {
+                event.preventDefault()
+                return
+              }
+              setOpenMobile(false)
+            }}
           />
         }
       >
@@ -156,6 +164,7 @@ function SidebarMenuCollapsible({
   href: string
 }) {
   const { isMobile, setOpenMobile } = useSidebar()
+  const { blocked, guard } = useKycGate()
   // 检查当前路径是否匹配子菜单项
   const isSubItemActive = checkIsActive(href, item)
   // 使用受控状态，初始值基于当前路径是否匹配
@@ -187,24 +196,36 @@ function SidebarMenuCollapsible({
       </CollapsibleTrigger>
       <CollapsibleContent className='CollapsibleContent'>
         <SidebarMenuSub>
-          {item.items.map((subItem) => (
-            <SidebarMenuSubItem key={subItem.title}>
-              <SidebarMenuSubButton
-                isActive={checkIsActive(href, subItem)}
-                render={
-                  <Link
-                    to={subItem.url}
-                    preload={isMobile ? false : undefined}
-                    onClick={() => setOpenMobile(false)}
-                  />
-                }
-              >
-                {subItem.icon && <subItem.icon className='shrink-0' />}
-                <span className='min-w-0 flex-1 truncate'>{subItem.title}</span>
-                {subItem.badge && <NavBadge>{subItem.badge}</NavBadge>}
-              </SidebarMenuSubButton>
-            </SidebarMenuSubItem>
-          ))}
+          {item.items.map((subItem) => {
+            const locked = blocked && subItem.url !== KYC_ALLOWED_PATH
+            return (
+              <SidebarMenuSubItem key={subItem.title}>
+                <SidebarMenuSubButton
+                  isActive={checkIsActive(href, subItem)}
+                  className={locked ? 'opacity-60' : undefined}
+                  render={
+                    <Link
+                      to={subItem.url}
+                      preload={isMobile ? false : undefined}
+                      onClick={(event) => {
+                        if (!guard(subItem.url)) {
+                          event.preventDefault()
+                          return
+                        }
+                        setOpenMobile(false)
+                      }}
+                    />
+                  }
+                >
+                  {subItem.icon && <subItem.icon className='shrink-0' />}
+                  <span className='min-w-0 flex-1 truncate'>
+                    {subItem.title}
+                  </span>
+                  {subItem.badge && <NavBadge>{subItem.badge}</NavBadge>}
+                </SidebarMenuSubButton>
+              </SidebarMenuSubItem>
+            )
+          })}
         </SidebarMenuSub>
       </CollapsibleContent>
     </Collapsible>
@@ -221,6 +242,7 @@ function SidebarMenuCollapsedDropdown({
   item: NavCollapsible
   href: string
 }) {
+  const { blocked, guard } = useKycGate()
   return (
     <SidebarMenuItem>
       <DropdownMenu>
@@ -244,23 +266,30 @@ function SidebarMenuCollapsedDropdown({
               {item.title} {item.badge ? `(${item.badge})` : ''}
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            {item.items.map((sub) => (
-              <DropdownMenuItem
-                key={`${sub.title}-${sub.url}`}
-                render={
-                  <Link
-                    to={sub.url}
-                    className={`${checkIsActive(href, sub) ? 'bg-secondary' : ''}`}
-                  />
-                }
-              >
-                {sub.icon && <sub.icon />}
-                <span className='max-w-52 text-wrap'>{sub.title}</span>
-                {sub.badge && (
-                  <span className='ms-auto text-xs'>{sub.badge}</span>
-                )}
-              </DropdownMenuItem>
-            ))}
+            {item.items.map((sub) => {
+              const locked = blocked && sub.url !== KYC_ALLOWED_PATH
+              return (
+                <DropdownMenuItem
+                  key={`${sub.title}-${sub.url}`}
+                  className={locked ? 'opacity-60' : undefined}
+                  onClick={(event) => {
+                    if (!guard(sub.url)) event.preventDefault()
+                  }}
+                  render={
+                    <Link
+                      to={sub.url}
+                      className={`${checkIsActive(href, sub) ? 'bg-secondary' : ''}`}
+                    />
+                  }
+                >
+                  {sub.icon && <sub.icon />}
+                  <span className='max-w-52 text-wrap'>{sub.title}</span>
+                  {sub.badge && (
+                    <span className='ms-auto text-xs'>{sub.badge}</span>
+                  )}
+                </DropdownMenuItem>
+              )
+            })}
           </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
