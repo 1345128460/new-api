@@ -172,6 +172,8 @@ func SetApiRouter(router *gin.Engine) {
 			adminRoute.Use(middleware.AdminAuth())
 			{
 				adminRoute.GET("/verification/list", controller.AdminListUserVerifications)
+				adminRoute.POST("/verification/manual", controller.AdminCreateManualVerification)
+				adminRoute.POST("/verification/exempt", controller.AdminSetUserKycExempt)
 				adminRoute.GET("/", controller.GetAllUsers)
 				adminRoute.GET("/topup", controller.GetAllTopUps)
 				adminRoute.POST("/topup/complete", controller.AdminCompleteTopUp)

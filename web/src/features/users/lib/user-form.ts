@@ -37,7 +37,8 @@ export const userFormSchema = z.object({
   username: z.string().min(1, 'Username is required'),
   phone: z
     .string()
-    .regex(/^1[3-9]\d{9}$/, 'Please enter a valid mainland China phone number'),
+    .regex(/^1[3-9]\d{9}$/, 'Please enter a valid mainland China phone number')
+    .or(z.literal('')), // editing a user who never bound a phone submits ''
   display_name: z.string().optional(),
   password: z.string().optional(),
   role: z.number().optional(),

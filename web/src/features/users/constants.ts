@@ -97,6 +97,46 @@ export const getUserRoleOptions = (t: (key: string) => string) => [
 ]
 
 // ============================================================================
+// KYC Status Configuration
+// ============================================================================
+
+export const KYC_STATUSES = {
+  verified: {
+    labelKey: 'Verified',
+    variant: 'success' as const,
+  },
+  unverified: {
+    labelKey: 'Unverified',
+    variant: 'neutral' as const,
+  },
+  exempt: {
+    labelKey: 'Exempt',
+    variant: 'info' as const,
+  },
+} as const
+
+export const KYC_TYPES = {
+  personal: 'Personal verification',
+  enterprise: 'Enterprise verification',
+} as const
+
+// Verification source labels: aliyun-* records were self-verified through the
+// provider; the other methods were recorded by an administrator.
+export const KYC_METHOD_LABELS: Record<string, string> = {
+  manual: 'Admin verified',
+  'manual-assert': 'Admin marked',
+  exempt: 'Admin exempted',
+}
+
+export const kycMethodLabelKey = (method?: string): string | undefined => {
+  if (!method) return undefined
+  return (
+    KYC_METHOD_LABELS[method] ??
+    (method.startsWith('aliyun-') ? 'Self verification' : undefined)
+  )
+}
+
+// ============================================================================
 // Default Values
 // ============================================================================
 

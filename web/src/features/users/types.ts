@@ -60,6 +60,10 @@ export const userSchema = z.object({
   last_login_at: z.number().optional(),
   DeletedAt: z.any().nullable().optional(),
   remark: z.string().optional(),
+  kyc_status: z.enum(['verified', 'unverified', 'exempt']).optional(),
+  kyc_type: z.enum(['personal', 'enterprise']).optional(),
+  kyc_method: z.string().optional(),
+  kyc_verified_at: z.number().optional(),
   admin_permissions: z
     .record(z.string(), z.record(z.string(), z.boolean()))
     .optional(),

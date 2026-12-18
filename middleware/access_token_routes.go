@@ -128,6 +128,8 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"DELETE /api/user/:id/reset_passkey":               accessTokenScopeRule("user:write"),
 	"GET /api/user/2fa/stats":                          accessTokenScopeRule("user:read"),
 	"GET /api/user/verification/list":                  accessTokenScopeRule("user:read"),
+	"POST /api/user/verification/manual":               accessTokenScopeRule("user:write"),
+	"POST /api/user/verification/exempt":               accessTokenScopeRule("user:write"),
 	"DELETE /api/user/:id/2fa":                         accessTokenScopeRule("user:write"),
 
 	// router/api-router.go: /api/subscription

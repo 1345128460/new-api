@@ -64,3 +64,34 @@ func TestSearchUsersSortsBeforePagination(t *testing.T) {
 	assert.Equal(t, int64(42), total)
 	assert.Equal(t, []int{21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40}, collectUserIDs(users))
 }
+
+func TestSearchUsersMatchesPhoneKeyword(t *testing.T) {
+	truncateTables(t)
+	insertUsersForPaginationTest(t, 3)
+	user := &User{
+		Id:          4,
+		Username:    "phoneuser",
+		Password:    "password123",
+		DisplayName: "Phone User",
+		Email:       "phone@example.com",
+		Phone:       "13800138000",
+		Role:        common.RoleCommonUser,
+		Status:      common.UserStatusEnabled,
+		Group:       "default",
+		AffCode:     "aff04",
+	}
+	require.NoError(t, DB.Create(user).Error)
+
+	users, total, err := SearchUsers("13800138000", "", nil, nil, 0, 20, NewUserSortOptions("id", "asc"))
+	require.NoError(t, err)
+	assert.Equal(t, int64(1), total)
+	require.Len(t, users, 1)
+	assert.Equal(t, 4, users[0].Id)
+
+	// Separators and the country code are normalized before matching.
+	users, total, err = SearchUsers("+86 138-0013-8000", "", nil, nil, 0, 20, NewUserSortOptions("id", "asc"))
+	require.NoError(t, err)
+	assert.Equal(t, int64(1), total)
+	require.Len(t, users, 1)
+	assert.Equal(t, 4, users[0].Id)
+}

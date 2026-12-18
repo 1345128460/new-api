@@ -115,6 +115,12 @@ type User struct {
 	LastLoginAt          int64                      `json:"last_login_at" gorm:"default:0;column:last_login_at"`
 	AuthVersion          int64                      `json:"-" gorm:"type:bigint;not null;default:1;column:auth_version"`
 	AdminPermissions     map[string]map[string]bool `json:"admin_permissions,omitempty" gorm:"-:all"`
+	// KYC summary filled by AttachKycStatusToUsers for admin list views only;
+	// never persisted. RealName/IdNumber stay in user_verifications only.
+	KycStatus     string `json:"kyc_status,omitempty" gorm:"-:all"`      // unverified / verified / exempt
+	KycType       string `json:"kyc_type,omitempty" gorm:"-:all"`        // personal / enterprise, verified users only
+	KycMethod     string `json:"kyc_method,omitempty" gorm:"-:all"`      // verification source: aliyun-* (self) / manual / manual-assert / exempt
+	KycVerifiedAt int64  `json:"kyc_verified_at,omitempty" gorm:"-:all"` // verified users only
 }
 
 func (user *User) ToBaseUser() *UserBase {
@@ -540,6 +546,8 @@ func GetAllUsers(pageInfo *common.PageInfo, sortOptions ...UserSortOptions) (use
 		return nil, 0, err
 	}
 
+	AttachKycStatusToUsers(users)
+
 	return users, total, nil
 }
 
@@ -563,8 +571,9 @@ func SearchUsers(keyword string, group string, role *int, status *int, startIdx 
 	query := tx.Unscoped().Model(&User{})
 
 	// 构建搜索条件
-	likeCondition := "username LIKE ? OR email LIKE ? OR display_name LIKE ?"
-	likeArgs := []any{"%" + keyword + "%", "%" + keyword + "%", "%" + keyword + "%"}
+	normalizedKeyword := NormalizePhone(keyword)
+	likeCondition := "username LIKE ? OR email LIKE ? OR display_name LIKE ? OR phone LIKE ?"
+	likeArgs := []any{"%" + keyword + "%", "%" + keyword + "%", "%" + keyword + "%", "%" + normalizedKeyword + "%"}
 
 	// 尝试将关键字转换为整数ID
 	keywordInt, err := strconv.Atoi(keyword)
@@ -608,6 +617,8 @@ func SearchUsers(keyword string, group string, role *int, status *int, startIdx 
 	if err = tx.Commit().Error; err != nil {
 		return nil, 0, err
 	}
+
+	AttachKycStatusToUsers(users)
 
 	return users, total, nil
 }

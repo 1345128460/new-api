@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/service/kyc"
 
 	"gorm.io/gorm"
 )
@@ -15,12 +16,18 @@ import (
 const (
 	VerificationTypePersonal   = "personal"
 	VerificationTypeEnterprise = "enterprise"
+	VerificationTypeExempt     = "exempt"
 )
 
 // user_verifications status values.
 const (
 	VerificationStatusVerified = 1
 	VerificationStatusFailed   = 2
+	// VerificationStatusExempt marks an admin-granted gate exemption. It is
+	// not a factual verification: the record carries no identity fields and
+	// display logic renders it as "exempt", but the KYC gate lets the user
+	// through.
+	VerificationStatusExempt = 3
 )
 
 // user_verification_sessions status values.
@@ -168,10 +175,33 @@ func KycStatusOf(role int, userId int) string {
 	if role >= common.RoleAdminUser {
 		return common.KycStatusExempt
 	}
-	if IsUserVerified(userId) {
+	switch kycRecordStatus(userId) {
+	case VerificationStatusVerified:
 		return common.KycStatusVerified
+	case VerificationStatusExempt:
+		return common.KycStatusExempt
 	}
 	return common.KycStatusUnverified
+}
+
+// kycRecordStatus returns the status of a user's settled verification record,
+// or 0 when the user has none. Unlike IsUserVerified it distinguishes a real
+// verification from an admin exemption.
+func kycRecordStatus(userId int) int {
+	if userId <= 0 {
+		return 0
+	}
+	var record UserVerification
+	if err := DB.Select("status").Where("user_id = ?", userId).First(&record).Error; err != nil {
+		return 0
+	}
+	return record.Status
+}
+
+// HasSettledVerification reports whether the user already has a factually
+// verified record; exempt and failed records do not count.
+func HasSettledVerification(userId int) bool {
+	return kycRecordStatus(userId) == VerificationStatusVerified
 }
 
 // IsUserVerified reports whether the user has any settled verification
@@ -192,7 +222,7 @@ func IsUserVerified(userId int) bool {
 	}
 	var count int64
 	err := DB.Model(&UserVerification{}).
-		Where("user_id = ? AND status = ?", userId, VerificationStatusVerified).
+		Where("user_id = ? AND status IN (?, ?)", userId, VerificationStatusVerified, VerificationStatusExempt).
 		Count(&count).Error
 	if err != nil {
 		common.SysError(common.LogText("IsUserVerified query error for user %d: %v", userId, err))
@@ -201,6 +231,61 @@ func IsUserVerified(userId int) bool {
 	verified := count > 0
 	kycVerifiedCacheStore(userId, verified)
 	return verified
+}
+
+// AttachKycStatusToUsers fills the KYC summary fields (KycStatus / KycType /
+// KycVerifiedAt) for one page of admin-listed users with a single batch
+// query. Admins are exempt like KycStatusOf; users without a settled verified
+// record are unverified. On query error the fields stay empty so the UI
+// renders an unknown state instead of wrongly claiming "unverified".
+func AttachKycStatusToUsers(users []*User) {
+	if len(users) == 0 {
+		return
+	}
+	ids := make([]int, 0, len(users))
+	for _, user := range users {
+		if user.Role >= common.RoleAdminUser {
+			user.KycStatus = common.KycStatusExempt
+			continue
+		}
+		ids = append(ids, user.Id)
+	}
+	if len(ids) == 0 {
+		return
+	}
+	var records []UserVerification
+	if err := DB.Select("user_id", "type", "status", "method", "verified_at").
+		Where("user_id IN ?", ids).
+		Find(&records).Error; err != nil {
+		common.SysError(common.LogText("AttachKycStatusToUsers query error: %v", err))
+		return
+	}
+	byUserId := make(map[int]UserVerification, len(records))
+	for _, record := range records {
+		byUserId[record.UserId] = record
+	}
+	for _, user := range users {
+		if user.KycStatus == common.KycStatusExempt {
+			continue
+		}
+		record, ok := byUserId[user.Id]
+		if !ok {
+			user.KycStatus = common.KycStatusUnverified
+			continue
+		}
+		switch record.Status {
+		case VerificationStatusVerified:
+			user.KycStatus = common.KycStatusVerified
+			user.KycType = record.Type
+			user.KycMethod = record.Method
+			user.KycVerifiedAt = record.VerifiedAt
+		case VerificationStatusExempt:
+			user.KycStatus = common.KycStatusExempt
+			user.KycMethod = record.Method
+		default:
+			user.KycStatus = common.KycStatusUnverified
+		}
+	}
 }
 
 // ---------------------------------------------------------------------------
@@ -224,6 +309,82 @@ func CreateUserVerification(record *UserVerification) error {
 		return errors.New("invalid verification type")
 	}
 	return DB.Create(record).Error
+}
+
+// UpsertUserVerification stores the settled verification for one user. The
+// table keeps one record per user, so a pending exempt (or failed) record is
+// upgraded in place when a real verification settles later; an already
+// verified record is rejected instead of silently overwritten.
+func UpsertUserVerification(record *UserVerification) error {
+	if record.UserId <= 0 {
+		return errors.New("user id is required")
+	}
+	if record.Type != VerificationTypePersonal && record.Type != VerificationTypeEnterprise {
+		return errors.New("invalid verification type")
+	}
+	var existing UserVerification
+	err := DB.Where("user_id = ?", record.UserId).First(&existing).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return DB.Create(record).Error
+	}
+	if err != nil {
+		return err
+	}
+	if existing.Status == VerificationStatusVerified {
+		return errors.New("user already has a settled verification")
+	}
+	record.Id = existing.Id
+	record.CreatedAt = existing.CreatedAt
+	return DB.Save(record).Error
+}
+
+// SetUserKycExempt grants or revokes an admin exemption for one user. The
+// exempt record carries no identity fields; its synthetic id-number hash
+// satisfies the unique index without storing PII. Granting publishes the gate
+// cache at once; revocation invalidates it and converges within the cache
+// TTL. A user with a settled verification cannot be exempted.
+func SetUserKycExempt(userId int, exempt bool) error {
+	if userId <= 0 {
+		return errors.New("user id is required")
+	}
+	if !exempt {
+		result := DB.Where("user_id = ? AND status = ?", userId, VerificationStatusExempt).
+			Delete(&UserVerification{})
+		if result.Error != nil {
+			return result.Error
+		}
+		kycVerifiedCacheInvalidate(userId)
+		return nil
+	}
+	var existing UserVerification
+	err := DB.Where("user_id = ?", userId).First(&existing).Error
+	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		return err
+	}
+	if err == nil && existing.Status == VerificationStatusVerified {
+		return errors.New("user already has a settled verification")
+	}
+	if err == nil {
+		if err := DB.Delete(&existing).Error; err != nil {
+			return err
+		}
+	}
+	syntheticHash, hashErr := kyc.HashPII(fmt.Sprintf("exempt:%d", userId))
+	if hashErr != nil {
+		return hashErr
+	}
+	if err := DB.Create(&UserVerification{
+		UserId:       userId,
+		Type:         VerificationTypeExempt,
+		Status:       VerificationStatusExempt,
+		Method:       "exempt",
+		IdNumberHash: syntheticHash,
+		VerifiedAt:   common.GetTimestamp(),
+	}).Error; err != nil {
+		return err
+	}
+	SetUserVerifiedCache(userId)
+	return nil
 }
 
 func CountUserVerificationHashTaken(column string, hash string, userId int) (bool, error) {

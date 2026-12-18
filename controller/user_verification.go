@@ -12,6 +12,7 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/service/kyc"
 	"github.com/QuantumNous/new-api/setting/system_setting"
 
@@ -610,5 +611,189 @@ func storeVerificationRecord(userId int, session *model.UserVerificationSession)
 		}
 	}
 	record.ProviderVerifyId = session.CertifyId
-	return model.CreateUserVerification(record)
+	return model.UpsertUserVerification(record)
+}
+
+// ---------------------------------------------------------------------------
+// Admin manual verification & exemption
+// ---------------------------------------------------------------------------
+
+type adminManualVerificationRequest struct {
+	UserId      int    `json:"user_id"`
+	Type        string `json:"type"`
+	RealName    string `json:"real_name"`
+	IdNumber    string `json:"id_number"`
+	CompanyName string `json:"company_name"`
+	CreditCode  string `json:"credit_code"`
+}
+
+// AdminCreateManualVerification records a settled verification on behalf of a
+// user. Two forms are accepted: full identity entry (Method "manual", PII
+// encrypted and hash-checked like the provider flow) or an assertion without
+// any identity details (Method "manual-assert"). A pending exempt record is
+// upgraded in place. The operation requires the admin.user.kyc.manage proof
+// and is audited without any identity data.
+func AdminCreateManualVerification(c *gin.Context) {
+	var req adminManualVerificationRequest
+	if err := common.DecodeJson(c.Request.Body, &req); err != nil || req.UserId <= 0 {
+		common.ApiErrorT(c, "Invalid parameters")
+		return
+	}
+	if req.Type != model.VerificationTypePersonal && req.Type != model.VerificationTypeEnterprise {
+		common.ApiErrorT(c, "Invalid verification type")
+		return
+	}
+	target, err := model.GetUserById(req.UserId, false)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	if !canManageTargetRole(c.GetInt("role"), target.Role) {
+		common.ApiErrorT(c, "No permission to access users of same or higher level")
+		return
+	}
+
+	realName := strings.TrimSpace(req.RealName)
+	idNumber := strings.TrimSpace(req.IdNumber)
+	companyName := strings.TrimSpace(req.CompanyName)
+	creditCode := strings.TrimSpace(req.CreditCode)
+	asserted := realName == "" && idNumber == "" && companyName == "" && creditCode == ""
+	if !asserted {
+		// Full identity entry: everything required for the chosen type must
+		// be present and structurally valid; half-filled identities are
+		// rejected so records never look verified while incomplete.
+		if realName == "" || !kyc.ValidateChinaIDNumber(idNumber) {
+			common.ApiErrorT(c, "Please provide a valid name and ID number")
+			return
+		}
+		if req.Type == model.VerificationTypeEnterprise &&
+			(companyName == "" || !kyc.ValidateUnifiedSocialCreditCode(creditCode)) {
+			common.ApiErrorT(c, "Please provide a valid company name and credit code")
+			return
+		}
+	}
+
+	authorization := requireAdminUserProof(c, service.VerificationScopeAdminUserKycManage, service.AdminUserContext{UserID: req.UserId})
+	if authorization == nil {
+		return
+	}
+
+	record := &model.UserVerification{
+		UserId:     req.UserId,
+		Type:       req.Type,
+		Status:     model.VerificationStatusVerified,
+		VerifiedAt: common.GetTimestamp(),
+	}
+	var encErr error
+	if asserted {
+		record.Method = "manual-assert"
+		// Synthetic hash satisfies the unique id_number_hash index without
+		// storing any identity data for this user.
+		syntheticHash, hashErr := kyc.HashPII(fmt.Sprintf("manual-assert:%d", req.UserId))
+		if hashErr != nil {
+			common.ApiError(c, hashErr)
+			return
+		}
+		record.IdNumberHash = syntheticHash
+	} else {
+		record.Method = "manual"
+		idNumberHash, hashErr := kyc.HashPII(idNumber)
+		if hashErr != nil {
+			common.ApiError(c, hashErr)
+			return
+		}
+		if taken, takenErr := model.CountUserVerificationHashTaken("id_number_hash", idNumberHash, req.UserId); takenErr != nil {
+			common.ApiError(c, takenErr)
+			return
+		} else if taken {
+			common.ApiErrorT(c, "This identity is already verified on another account")
+			return
+		}
+		if record.RealName, encErr = kyc.EncryptPII(realName); encErr != nil {
+			common.ApiError(c, encErr)
+			return
+		}
+		if record.IdNumber, encErr = kyc.EncryptPII(idNumber); encErr != nil {
+			common.ApiError(c, encErr)
+			return
+		}
+		record.IdNumberHash = idNumberHash
+		record.LegalPersonName = record.RealName
+		if req.Type == model.VerificationTypeEnterprise {
+			record.CompanyName = companyName
+			creditCodeHash, hashErr := kyc.HashPII(creditCode)
+			if hashErr != nil {
+				common.ApiError(c, hashErr)
+				return
+			}
+			if taken, takenErr := model.CountUserVerificationHashTaken("credit_code_hash", creditCodeHash, req.UserId); takenErr != nil {
+				common.ApiError(c, takenErr)
+				return
+			} else if taken {
+				common.ApiErrorT(c, "This company is already verified on another account")
+				return
+			}
+			if record.CreditCode, encErr = kyc.EncryptPII(creditCode); encErr != nil {
+				common.ApiError(c, encErr)
+				return
+			}
+			record.CreditCodeHash = &creditCodeHash
+		}
+	}
+	if err := model.UpsertUserVerification(record); err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	model.SetUserVerifiedCache(req.UserId)
+	recordManageAuditFor(c, req.UserId, "user.kyc.manual_verify", map[string]any{
+		"username":            target.Username,
+		"type":                req.Type,
+		"asserted":            asserted,
+		"verification_method": authorization.Method,
+	})
+	common.ApiSuccessT(c, "Identity verification recorded", nil)
+}
+
+type adminKycExemptRequest struct {
+	UserId int  `json:"user_id"`
+	Exempt bool `json:"exempt"`
+}
+
+// AdminSetUserKycExempt grants or revokes an admin KYC exemption for one
+// user. Exemption never touches a settled verification; users with one cannot
+// be exempted.
+func AdminSetUserKycExempt(c *gin.Context) {
+	var req adminKycExemptRequest
+	if err := common.DecodeJson(c.Request.Body, &req); err != nil || req.UserId <= 0 {
+		common.ApiErrorT(c, "Invalid parameters")
+		return
+	}
+	target, err := model.GetUserById(req.UserId, false)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	if !canManageTargetRole(c.GetInt("role"), target.Role) {
+		common.ApiErrorT(c, "No permission to access users of same or higher level")
+		return
+	}
+	if req.Exempt && model.HasSettledVerification(req.UserId) {
+		common.ApiErrorT(c, "User already has a settled verification")
+		return
+	}
+
+	authorization := requireAdminUserProof(c, service.VerificationScopeAdminUserKycManage, service.AdminUserContext{UserID: req.UserId})
+	if authorization == nil {
+		return
+	}
+	if err := model.SetUserKycExempt(req.UserId, req.Exempt); err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	recordManageAuditFor(c, req.UserId, "user.kyc.exempt", map[string]any{
+		"username":            target.Username,
+		"exempt":              req.Exempt,
+		"verification_method": authorization.Method,
+	})
+	common.ApiSuccessT(c, "Identity verification exemption updated", nil)
 }

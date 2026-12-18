@@ -44,6 +44,7 @@ import {
 } from '../constants'
 import type { User } from '../types'
 import { DataTableRowActions } from './data-table-row-actions'
+import { UserKycCell } from './user-kyc-cell'
 import { UserQuotaCell } from './user-quota-cell'
 
 export function useUsersColumns(): ColumnDef<User>[] {
@@ -141,6 +142,23 @@ export function useUsersColumns(): ColumnDef<User>[] {
         meta: { mobileTitle: true },
       },
       {
+        accessorKey: 'phone',
+        header: t('Phone number'),
+        cell: ({ row }) => {
+          const phone = row.original.phone
+          if (!phone) {
+            return <span className='text-muted-foreground text-sm'>—</span>
+          }
+          return (
+            <LongText className='max-w-[140px] text-sm font-normal'>
+              {phone}
+            </LongText>
+          )
+        },
+        size: 160,
+        meta: { mobileHidden: true },
+      },
+      {
         accessorKey: 'status',
         header: t('Status'),
         cell: ({ row }) => {
@@ -234,6 +252,18 @@ export function useUsersColumns(): ColumnDef<User>[] {
         enableSorting: false,
         size: 120,
         meta: { mobileOrder: 20 },
+      },
+      {
+        id: 'kyc',
+        accessorFn: (row) => row.kyc_status ?? '',
+        header: t('Identity Verification'),
+        cell: ({ row }) => <UserKycCell user={row.original} />,
+        filterFn: (row, id, value) => {
+          return value.includes(String(row.getValue(id)))
+        },
+        enableSorting: false,
+        size: 150,
+        meta: { mobileBadge: true },
       },
       {
         id: 'invite_info',

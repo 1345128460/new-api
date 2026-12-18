@@ -254,7 +254,10 @@ function UsersPage() {
   )
 }
 
-async function renderUsersList(emptyInvitation = false) {
+async function renderUsersList(
+  emptyInvitation = false,
+  kycStatus: '' | 'verified' | 'unverified' = ''
+) {
   useAuthStore.getState().auth.setUser({ id: 1, username: 'admin', role: 100 })
   const usersResponse = {
     data: {
@@ -276,19 +279,53 @@ async function renderUsersList(emptyInvitation = false) {
             aff_count: emptyInvitation ? 0 : 2,
             aff_history_quota: emptyInvitation ? 0 : 500000,
             inviter_id: emptyInvitation ? 0 : 42,
+            ...(kycStatus
+              ? {
+                  kyc_status: kycStatus,
+                  ...(kycStatus === 'verified'
+                    ? {
+                        kyc_type: 'personal',
+                        kyc_method: 'aliyun-personal',
+                        kyc_verified_at: Math.floor(Date.now() / 1000) - 3600,
+                      }
+                    : {}),
+                }
+              : {}),
           },
         ],
         total: 1,
       },
     },
   }
-  const get = vi
-    .spyOn(api, 'get')
-    .mockImplementation(async (url) =>
-      url === '/api/group/'
-        ? { data: { success: true, data: ['default'] } }
-        : usersResponse
-    )
+  const verificationResponse = {
+    data: {
+      success: true,
+      data: {
+        items: [
+          {
+            id: 1,
+            user_id: 2,
+            type: 'personal',
+            status: 1,
+            method: 'aliyun-personal',
+            verified_at: Math.floor(Date.now() / 1000) - 3600,
+            real_name: '张*三',
+            id_number: '3301**********1234',
+          },
+        ],
+        total: 1,
+      },
+    },
+  }
+  const get = vi.spyOn(api, 'get').mockImplementation(async (url) => {
+    if (url === '/api/group/') {
+      return { data: { success: true, data: ['default'] } }
+    }
+    if (url.startsWith('/api/user/verification/list')) {
+      return verificationResponse
+    }
+    return usersResponse
+  })
   const root = createRootRoute()
   const auth = createRoute({ getParentRoute: () => root, id: '_authenticated' })
   const users = createRoute({
@@ -374,7 +411,9 @@ it('combines creation and last login into one column with full dates visible dir
   const row = screen.getByRole('row', {
     name: /long-user-name-for-table-layout/,
   })
-  expect(within(row).getByText('—')).toBeInTheDocument()
+  // Multiple empty cells in the row (invite info, phone, KYC) share the same
+  // dash placeholder; assert the invite placeholder still renders somewhere.
+  expect(within(row).getAllByText('—').length).toBeGreaterThan(0)
   const times = within(row).getAllByRole('time')
   expect(times).toHaveLength(2)
   expect(times[0]).toHaveTextContent(
@@ -441,4 +480,60 @@ it('labels raw quota mode as tokens without introducing a currency symbol', () =
   expect(
     within(screen.getAllByRole('cell')[0]).getByText('200')
   ).toBeInTheDocument()
+})
+
+it('opens identity details from the KYC cell only for verified users', async () => {
+  const get = await renderUsersList(false, 'verified')
+  expect(
+    screen.getByRole('button', { name: 'View identity details' })
+  ).toBeInTheDocument()
+  await userEvent.click(
+    screen.getByRole('button', { name: 'View identity details' })
+  )
+  await waitFor(() =>
+    expect(get).toHaveBeenCalledWith('/api/user/verification/list', {
+      params: { user_id: 2 },
+    })
+  )
+  const dialog = await screen.findByRole('dialog', {
+    name: 'Identity Verification',
+  })
+  expect(within(dialog).getByText('张*三')).toBeInTheDocument()
+  expect(within(dialog).getByText('3301**********1234')).toBeInTheDocument()
+  expect(within(dialog).getByText('Personal verification')).toBeInTheDocument()
+  await userEvent.keyboard('{Escape}')
+  await waitFor(() =>
+    expect(
+      screen.queryByRole('button', { name: 'View identity details' })
+    ).toBeInTheDocument()
+  )
+})
+
+it('hides the identity details trigger for users without a verified record', async () => {
+  await renderUsersList()
+  expect(
+    screen.queryByRole('button', { name: 'View identity details' })
+  ).not.toBeInTheDocument()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+
+it('offers identity verification management for unverified users', async () => {
+  await renderUsersList(false, 'unverified')
+  expect(
+    screen.queryByRole('button', { name: 'View identity details' })
+  ).not.toBeInTheDocument()
+  await userEvent.click(
+    screen.getByRole('button', { name: 'Manage identity verification' })
+  )
+  const dialog = await screen.findByRole('dialog', {
+    name: 'Identity verification management',
+  })
+  expect(
+    within(dialog).getByRole('button', { name: 'Mark as verified' })
+  ).toBeInTheDocument()
+  expect(
+    within(dialog).getByRole('button', { name: 'Grant exemption' })
+  ).toBeInTheDocument()
+  expect(within(dialog).getByText('Name')).toBeInTheDocument()
+  expect(within(dialog).getByText('ID number')).toBeInTheDocument()
 })

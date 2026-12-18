@@ -103,6 +103,77 @@ export async function getUser(id: number): Promise<ApiResponse<User>> {
   return res.data
 }
 
+/** Settled identity-verification record as returned to admins (masked PII). */
+export interface UserVerificationRecord {
+  id: number
+  user_id: number
+  type: string
+  status: number
+  method: string
+  verified_at: number
+  real_name?: string
+  id_number?: string
+  company_name?: string
+  credit_code?: string
+  fail_reason?: string
+}
+
+/**
+ * Get a user's settled identity-verification records (admin; masked PII).
+ */
+export async function getUserVerificationRecords(
+  userId: number
+): Promise<ApiResponse<UserVerificationRecord[]>> {
+  const res = await api.get('/api/user/verification/list', {
+    params: { user_id: userId },
+  })
+  return { ...res.data, data: res.data?.data?.items ?? [] }
+}
+
+/** Payload for recording a verification on behalf of a user (A: full
+ * identity entry, B: leave all identity fields empty to assert only). */
+export interface AdminManualVerificationPayload {
+  user_id: number
+  type: 'personal' | 'enterprise'
+  real_name?: string
+  id_number?: string
+  company_name?: string
+  credit_code?: string
+}
+
+/**
+ * Record a settled identity verification for a user (admin); requires an
+ * `admin.user.kyc.manage` proof.
+ */
+export async function adminCreateManualVerification(
+  payload: AdminManualVerificationPayload,
+  proofToken: string
+): Promise<ApiResponse> {
+  const res = await api.post(
+    '/api/user/verification/manual',
+    payload,
+    securityProofConfig(proofToken)
+  )
+  return res.data
+}
+
+/**
+ * Grant or revoke an admin KYC exemption for a user; requires an
+ * `admin.user.kyc.manage` proof.
+ */
+export async function adminSetUserKycExempt(
+  userId: number,
+  exempt: boolean,
+  proofToken: string
+): Promise<ApiResponse> {
+  const res = await api.post(
+    '/api/user/verification/exempt',
+    { user_id: userId, exempt },
+    securityProofConfig(proofToken)
+  )
+  return res.data
+}
+
 /**
  * Create a new user. Creating an administrator requires an
  * `admin.user.create` proof.

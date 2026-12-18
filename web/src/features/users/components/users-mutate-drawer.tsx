@@ -173,6 +173,15 @@ export function UsersMutateDrawer({
   const targetIsAdmin = (selectedRole ?? currentRow?.role ?? 0) >= ROLE.ADMIN
 
   const onSubmit = async (data: UserFormValues) => {
+    if (!isUpdate && !data.phone) {
+      // The schema allows '' for editing users without a phone; creation
+      // still requires one and surfaces the error inline.
+      form.setError('phone', {
+        type: 'manual',
+        message: t('Please enter a valid mainland China phone number'),
+      })
+      return
+    }
     if (!isUpdate || data.password) {
       if (!accountPasswordSchema.safeParse(data.password ?? '').success) {
         form.setError('password', {
@@ -328,26 +337,25 @@ export function UsersMutateDrawer({
                   )}
                 />
 
-                {!isUpdate && (
-                  <FormField
-                    control={form.control}
-                    name='phone'
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>{t('Phone number')}</FormLabel>
-                        <FormControl>
-                          <Input
-                            {...field}
-                            type='tel'
-                            inputMode='numeric'
-                            placeholder={t('Enter your phone number')}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                )}
+                <FormField
+                  control={form.control}
+                  name='phone'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('Phone number')}</FormLabel>
+                      <FormControl>
+                        <Input
+                          {...field}
+                          type='tel'
+                          inputMode='numeric'
+                          placeholder={t('Enter your phone number')}
+                          disabled={isUpdate}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
                 {!isUpdate && (
                   <FormField

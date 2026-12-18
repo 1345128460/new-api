@@ -44,6 +44,25 @@ func TestEncryptPIIEmptyValuePassesThrough(t *testing.T) {
 	assert.Empty(t, decrypted)
 }
 
+func TestValidateChinaIDNumber(t *testing.T) {
+	assert.True(t, ValidateChinaIDNumber("11010519491231002X"))
+	assert.True(t, ValidateChinaIDNumber("11010519491231002x"))
+	assert.False(t, ValidateChinaIDNumber("110105194912310021"))
+	assert.False(t, ValidateChinaIDNumber("110105194913310021"))
+	assert.False(t, ValidateChinaIDNumber("11010520491231002X"))
+	assert.False(t, ValidateChinaIDNumber("12345"))
+	assert.False(t, ValidateChinaIDNumber(""))
+}
+
+func TestValidateUnifiedSocialCreditCode(t *testing.T) {
+	assert.True(t, ValidateUnifiedSocialCreditCode("91350100M000100Y4B"))
+	assert.True(t, ValidateUnifiedSocialCreditCode("91350100m000100y4b"))
+	assert.False(t, ValidateUnifiedSocialCreditCode("91350100M000100Y43"))
+	assert.False(t, ValidateUnifiedSocialCreditCode("91350100M000100Y4IO"))
+	assert.False(t, ValidateUnifiedSocialCreditCode("91350100"))
+	assert.False(t, ValidateUnifiedSocialCreditCode(""))
+}
+
 func TestDecryptPIIFailsWithDifferentSecret(t *testing.T) {
 	withPiiSecret(t, "secret-a")
 	sealed, err := EncryptPII("330106199001011234")

@@ -218,3 +218,129 @@ func TestDeleteUserVerificationDataByUserId(t *testing.T) {
 	DB.Model(&UserVerificationSession{}).Where("user_id = ?", 9050).Count(&count)
 	assert.Equal(t, int64(0), count)
 }
+
+func TestAttachKycStatusToUsers(t *testing.T) {
+	t.Setenv("KYC_AES_KEY", "test-secret")
+	setupVerificationTables(t)
+
+	verifiedAt := time.Now().Unix()
+	require.NoError(t, CreateUserVerification(&UserVerification{
+		UserId:       9700,
+		Type:         VerificationTypeEnterprise,
+		Status:       VerificationStatusVerified,
+		Method:       "aliyun-enterprise",
+		IdNumberHash: "hash-9700",
+		VerifiedAt:   verifiedAt,
+	}))
+	require.NoError(t, CreateUserVerification(&UserVerification{
+		UserId:       9701,
+		Type:         VerificationTypePersonal,
+		Status:       VerificationStatusFailed,
+		IdNumberHash: "hash-9701",
+	}))
+	require.NoError(t, SetUserKycExempt(9704, true))
+
+	users := []*User{
+		{Id: 9700, Role: common.RoleCommonUser},
+		{Id: 9701, Role: common.RoleCommonUser},
+		{Id: 9702, Role: common.RoleCommonUser},
+		{Id: 9703, Role: common.RoleAdminUser},
+		{Id: 9704, Role: common.RoleCommonUser},
+	}
+	AttachKycStatusToUsers(users)
+
+	require.Len(t, users, 5)
+	// Verified record carries type, source method and time.
+	assert.Equal(t, common.KycStatusVerified, users[0].KycStatus)
+	assert.Equal(t, VerificationTypeEnterprise, users[0].KycType)
+	assert.Equal(t, "aliyun-enterprise", users[0].KycMethod)
+	assert.Equal(t, verifiedAt, users[0].KycVerifiedAt)
+	// A failed record does not count as verified.
+	assert.Equal(t, common.KycStatusUnverified, users[1].KycStatus)
+	assert.Empty(t, users[1].KycType)
+	assert.Empty(t, users[1].KycMethod)
+	assert.Equal(t, int64(0), users[1].KycVerifiedAt)
+	// No record: unverified.
+	assert.Equal(t, common.KycStatusUnverified, users[2].KycStatus)
+	// Admin: exempt regardless of records.
+	assert.Equal(t, common.KycStatusExempt, users[3].KycStatus)
+	// Exempt record: exempt with its method.
+	assert.Equal(t, common.KycStatusExempt, users[4].KycStatus)
+	assert.Equal(t, "exempt", users[4].KycMethod)
+
+	// Empty input is a no-op.
+	assert.NotPanics(t, func() { AttachKycStatusToUsers(nil) })
+}
+
+func TestSetUserKycExemptLifecycle(t *testing.T) {
+	t.Setenv("KYC_AES_KEY", "test-secret")
+	setupVerificationTables(t)
+	resetVerificationCache(t, 9800)
+
+	require.NoError(t, SetUserKycExempt(9800, true))
+	// The gate passes via exemption, but the status is exempt, not verified.
+	assert.True(t, IsUserVerified(9800))
+	assert.Equal(t, common.KycStatusExempt, KycStatusOf(common.RoleCommonUser, 9800))
+	assert.False(t, HasSettledVerification(9800))
+
+	var record UserVerification
+	require.NoError(t, DB.Where("user_id = ?", 9800).First(&record).Error)
+	assert.Equal(t, VerificationStatusExempt, record.Status)
+	assert.Equal(t, VerificationTypeExempt, record.Type)
+	assert.Empty(t, record.RealName)
+	assert.Empty(t, record.IdNumber)
+
+	// Granting twice is idempotent (the row is replaced).
+	require.NoError(t, SetUserKycExempt(9800, true))
+	require.NoError(t, SetUserKycExempt(9800, false))
+	assert.False(t, IsUserVerified(9800))
+	assert.Equal(t, common.KycStatusUnverified, KycStatusOf(common.RoleCommonUser, 9800))
+}
+
+func TestSetUserKycExemptRefusesVerifiedUser(t *testing.T) {
+	t.Setenv("KYC_AES_KEY", "test-secret")
+	setupVerificationTables(t)
+	require.NoError(t, CreateUserVerification(&UserVerification{
+		UserId:       9810,
+		Type:         VerificationTypePersonal,
+		Status:       VerificationStatusVerified,
+		IdNumberHash: "hash-9810",
+	}))
+
+	require.Error(t, SetUserKycExempt(9810, true))
+	assert.Equal(t, common.KycStatusVerified, KycStatusOf(common.RoleCommonUser, 9810))
+	assert.True(t, HasSettledVerification(9810))
+}
+
+func TestUpsertUserVerificationUpgradesExemptRecord(t *testing.T) {
+	t.Setenv("KYC_AES_KEY", "test-secret")
+	setupVerificationTables(t)
+	require.NoError(t, SetUserKycExempt(9820, true))
+	var exemptRecord UserVerification
+	require.NoError(t, DB.Where("user_id = ?", 9820).First(&exemptRecord).Error)
+
+	newRecord := &UserVerification{
+		UserId:       9820,
+		Type:         VerificationTypePersonal,
+		Status:       VerificationStatusVerified,
+		IdNumberHash: "hash-9820",
+		VerifiedAt:   time.Now().Unix(),
+	}
+	require.NoError(t, UpsertUserVerification(newRecord))
+
+	var upgraded UserVerification
+	require.NoError(t, DB.Where("user_id = ?", 9820).First(&upgraded).Error)
+	assert.Equal(t, VerificationStatusVerified, upgraded.Status)
+	assert.Equal(t, VerificationTypePersonal, upgraded.Type)
+	assert.Equal(t, "hash-9820", upgraded.IdNumberHash)
+	// Same row upgraded in place, not a second insert.
+	assert.Equal(t, exemptRecord.Id, upgraded.Id)
+
+	// A settled verification is never overwritten.
+	require.Error(t, UpsertUserVerification(&UserVerification{
+		UserId:       9820,
+		Type:         VerificationTypePersonal,
+		Status:       VerificationStatusVerified,
+		IdNumberHash: "hash-9821",
+	}))
+}
