@@ -33,6 +33,8 @@ func SetApiRouter(router *gin.Engine) {
 		apiRouter.GET("/user-agreement", controller.GetUserAgreement)
 		apiRouter.GET("/privacy-policy", controller.GetPrivacyPolicy)
 		apiRouter.GET("/about", controller.GetAbout)
+		apiRouter.GET("/document/tree", middleware.TryUserAuth(), controller.GetDocumentTreeForUser)
+		apiRouter.GET("/document/view/:id", middleware.TryUserAuth(), controller.GetDocumentForUser)
 		//apiRouter.GET("/midjourney", controller.GetMidjourney)
 		apiRouter.GET("/home_page_content", controller.GetHomePageContent)
 		apiRouter.GET("/pricing", middleware.DisableCache(), middleware.HeaderNavModuleAuth("pricing"), controller.GetPricing)
@@ -348,6 +350,23 @@ func SetApiRouter(router *gin.Engine) {
 			redemptionRoute.PUT("/", controller.UpdateRedemption)
 			redemptionRoute.DELETE("/invalid", controller.DeleteInvalidRedemption)
 			redemptionRoute.DELETE("/:id", controller.DeleteRedemption)
+		}
+		documentTopicRoute := apiRouter.Group("/document_topic")
+		documentTopicRoute.Use(middleware.AdminAuth())
+		{
+			documentTopicRoute.GET("/", controller.GetDocumentTopics)
+			documentTopicRoute.POST("/", controller.AddDocumentTopic)
+			documentTopicRoute.PUT("/", controller.UpdateDocumentTopic)
+			documentTopicRoute.DELETE("/:id", controller.DeleteDocumentTopic)
+		}
+		documentRoute := apiRouter.Group("/document")
+		documentRoute.Use(middleware.AdminAuth())
+		{
+			documentRoute.GET("/", controller.GetDocuments)
+			documentRoute.GET("/:id", controller.GetDocumentDetail)
+			documentRoute.POST("/", controller.AddDocument)
+			documentRoute.PUT("/", controller.UpdateDocument)
+			documentRoute.DELETE("/:id", controller.DeleteDocument)
 		}
 		handlePermissionRoute(apiRouter.Group("", middleware.DisableCache(), middleware.AdminAuth()), http.MethodGet, "/audit", authz.AuditRead, controller.GetAuditLogs)
 		apiRouter.GET("/audit/self", middleware.DisableCache(), middleware.UserAuth(), controller.GetAuditLogs)

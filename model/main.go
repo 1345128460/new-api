@@ -379,6 +379,10 @@ func migrateDB() error {
 		&UserAccessToken{},
 		&UserVerification{},
 		&UserVerificationSession{},
+		&DocumentTopic{},
+		&DocumentTopicTranslation{},
+		&Document{},
+		&DocumentTranslation{},
 	)
 	if err != nil {
 		return err

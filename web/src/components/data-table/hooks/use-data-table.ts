@@ -388,8 +388,12 @@ export function useDataTable<TData>(options: UseDataTableOptions<TData>) {
       columnSizing,
       rowSelection,
       expanded,
-      columnFilters: options.columnFilters,
-      globalFilter: options.globalFilter,
+      // TanStack merges `state` over its initialState, so an explicitly
+      // undefined field here would replace the default (e.g. an empty
+      // columnFilters array) and crash consumers like DataTableToolbar that
+      // read `getState().columnFilters.length`. Always provide the defaults.
+      columnFilters: options.columnFilters ?? [],
+      globalFilter: options.globalFilter ?? '',
       pagination,
     },
     enableRowSelection: options.enableRowSelection,
