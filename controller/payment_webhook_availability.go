@@ -151,3 +151,12 @@ func isEpayWebhookConfigured() bool {
 func isEpayWebhookEnabled() bool {
 	return isEpayTopUpEnabled()
 }
+
+// isBankTransferTopUpEnabled 对公转账为线下人工审核渠道，与支付宝/微信直连
+// 一致采用"配置即启用"：需要合规确认，且收款账号必须已配置；清空并保存即下线。
+func isBankTransferTopUpEnabled() bool {
+	if !isPaymentComplianceConfirmed() {
+		return false
+	}
+	return strings.TrimSpace(operation_setting.GetBankTransferSetting().PayeeAccount) != ""
+}

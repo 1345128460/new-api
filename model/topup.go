@@ -23,6 +23,11 @@ type TopUp struct {
 	CreateTime      int64   `json:"create_time"`
 	CompleteTime    int64   `json:"complete_time"`
 	Status          string  `json:"status"`
+	// Bank transfer only fields; empty for online payment providers.
+	BankSerial    string `json:"bank_serial" gorm:"type:varchar(255);index"`
+	PayeeSnapshot string `json:"payee_snapshot" gorm:"type:text"`
+	UserRemark    string `json:"user_remark" gorm:"type:varchar(255)"`
+	ReviewNote    string `json:"review_note" gorm:"type:varchar(255)"`
 }
 
 const (
@@ -33,6 +38,8 @@ const (
 	PaymentMethodAlipay       = "alipay"
 	PaymentMethodWechat       = "wxpay"
 	PaymentMethodBalance      = "balance"
+
+	PaymentMethodBankTransfer = "bank_transfer"
 )
 
 const (
@@ -44,6 +51,8 @@ const (
 	PaymentProviderAlipay       = "alipay_direct"
 	PaymentProviderWechat       = "wxpay_direct"
 	PaymentProviderBalance      = "balance"
+
+	PaymentProviderBankTransfer = "bank_transfer"
 )
 
 var (
@@ -831,5 +840,108 @@ func RechargeWaffoPancake(tradeNo string) (err error) {
 		RecordLog(topUp.UserId, LogTypeTopup, common.NewMessage("{{provider}} top-up succeeded, amount added: {{quota}}, payment amount: {{amount}}", map[string]any{"provider": "Waffo Pancake", "quota": logger.FormatQuota(quotaToAdd), "amount": fmt.Sprintf("%.2f", topUp.Money)}))
 	}
 
+	return nil
+}
+
+// HasPendingBankTransferTopUp 判断用户是否已有待审核的对公转账申请。
+func HasPendingBankTransferTopUp(userId int) (bool, error) {
+	var count int64
+	err := DB.Model(&TopUp{}).
+		Where("user_id = ? AND payment_provider = ? AND status = ?", userId, PaymentProviderBankTransfer, common.TopUpStatusPendingReview).
+		Count(&count).Error
+	return count > 0, err
+}
+
+// BankTransferSerialExists 判断银行流水号是否已被对公转账申请使用，防止重复提交。
+func BankTransferSerialExists(bankSerial string) (bool, error) {
+	var count int64
+	err := DB.Model(&TopUp{}).
+		Where("payment_provider = ? AND bank_serial = ?", PaymentProviderBankTransfer, bankSerial).
+		Count(&count).Error
+	return count > 0, err
+}
+
+// ReviewBankTransferTopUp 原子完成对公转账申请的审核：
+// 批准时在同一个事务内完成订单行锁、状态校验、成功更新与用户额度增加，
+// 拒绝时仅更新状态与审核备注，不改动用户额度。
+// approve 已成功的订单返回 nil（幂等），同一订单不可能被批准两次。
+func ReviewBankTransferTopUp(tradeNo string, approved bool, reviewNote string, callerIp string) error {
+	if tradeNo == "" {
+		return common.NewMessage("Order number not provided")
+	}
+
+	refCol := "`trade_no`"
+	if common.UsingMainDatabase(common.DatabaseTypePostgreSQL) {
+		refCol = `"trade_no"`
+	}
+
+	var userId int
+	var quotaToAdd int
+	var payMoney float64
+
+	err := DB.Transaction(func(tx *gorm.DB) error {
+		topUp := &TopUp{}
+		if err := lockForUpdate(tx).Where(refCol+" = ?", tradeNo).First(topUp).Error; err != nil {
+			return common.NewMessage("Top-up order does not exist")
+		}
+		if topUp.PaymentProvider != PaymentProviderBankTransfer {
+			return common.NewMessage("Order is not a bank transfer request")
+		}
+
+		// 幂等：申请已被处理过时直接返回成功，避免并发重复入账。
+		if topUp.Status == common.TopUpStatusSuccess || topUp.Status == common.TopUpStatusRejected {
+			return nil
+		}
+		if topUp.Status != common.TopUpStatusPendingReview {
+			return common.NewMessage("Order is not pending review and cannot be reviewed")
+		}
+
+		topUp.ReviewNote = reviewNote
+
+		if !approved {
+			topUp.CompleteTime = common.GetTimestamp()
+			topUp.Status = common.TopUpStatusRejected
+			return tx.Save(topUp).Error
+		}
+
+		var quotaErr error
+		quotaToAdd, quotaErr = common.WalletQuotaFromDecimalStrict(
+			decimal.NewFromInt(topUp.Amount).Mul(decimal.NewFromFloat(common.QuotaPerUnit)),
+		)
+		if quotaErr != nil || quotaToAdd <= 0 {
+			return ErrInvalidTopUpQuota
+		}
+
+		topUp.CompleteTime = common.GetTimestamp()
+		topUp.Status = common.TopUpStatusSuccess
+		if err := tx.Save(topUp).Error; err != nil {
+			return err
+		}
+		if err := creditTopUpQuota(tx, topUp.UserId, quotaToAdd, nil); err != nil {
+			return err
+		}
+
+		userId = topUp.UserId
+		payMoney = topUp.Money
+		return nil
+	})
+
+	if err != nil {
+		return err
+	}
+
+	if userId == 0 {
+		// Order had already been reviewed before this call.
+		return nil
+	}
+
+	if approved {
+		syncCreditUserQuotaCache(userId, quotaToAdd, common.LogText("bank transfer topup"))
+		common.SysLog(common.LogText("Bank transfer top-up approved trade_no=%s user_id=%d quota_to_add=%d money=%.2f", tradeNo, userId, quotaToAdd, payMoney))
+		RecordTopupLog(userId, common.NewMessage("Bank transfer top-up succeeded, amount added: {{quota}}, payment amount: {{amount}}", map[string]any{"quota": logger.FormatQuota(quotaToAdd), "amount": fmt.Sprintf("%f", payMoney)}), callerIp, PaymentMethodBankTransfer, PaymentProviderBankTransfer)
+	} else {
+		common.SysLog(common.LogText("Bank transfer top-up rejected trade_no=%s user_id=%d", tradeNo, userId))
+		RecordTopupLog(userId, common.NewMessage("Bank transfer top-up request was rejected"), callerIp, PaymentMethodBankTransfer, PaymentProviderBankTransfer)
+	}
 	return nil
 }

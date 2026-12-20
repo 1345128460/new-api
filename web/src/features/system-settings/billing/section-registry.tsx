@@ -189,6 +189,12 @@ const BILLING_SECTIONS = [
           WaffoPancakePrivateKey: settings.WaffoPancakePrivateKey ?? '',
           WaffoPancakeReturnURL: settings.WaffoPancakeReturnURL ?? '',
         }}
+        bankTransferDefaultValues={{
+          payee_name: settings['bank_transfer.payee_name'] ?? '',
+          payee_account: settings['bank_transfer.payee_account'] ?? '',
+          bank_name: settings['bank_transfer.bank_name'] ?? '',
+          description: settings['bank_transfer.description'] ?? '',
+        }}
         waffoPancakeProvisionedStoreID={settings.WaffoPancakeStoreID ?? ''}
         waffoPancakeProvisionedProductID={settings.WaffoPancakeProductID ?? ''}
         complianceDefaults={{

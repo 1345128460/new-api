@@ -92,6 +92,12 @@ function PaymentFixture(props: { values: PaymentValues }) {
           WaffoPancakePrivateKey: '',
           WaffoPancakeReturnURL: '',
         }}
+        bankTransferDefaultValues={{
+          payee_name: '',
+          payee_account: '',
+          bank_name: '',
+          description: '',
+        }}
         complianceDefaults={{
           confirmed: true,
           termsVersion: 'v1',

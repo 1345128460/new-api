@@ -127,6 +127,16 @@ export interface WaffoPayMethod {
 }
 
 /**
+ * Corporate bank transfer payee info shown to logged-in users
+ */
+export interface BankTransferInfo {
+  payee_name?: string
+  payee_account?: string
+  bank_name?: string
+  description?: string
+}
+
+/**
  * Topup configuration information
  */
 export interface TopupInfo {
@@ -160,6 +170,14 @@ export interface TopupInfo {
   enable_waffo_pancake_topup?: boolean
   /** Minimum topup amount for Waffo Pancake */
   waffo_pancake_min_topup?: number
+  /** Whether Alipay direct topup is enabled */
+  enable_alipay_topup?: boolean
+  /** Whether WeChat Pay direct topup is enabled */
+  enable_wechat_topup?: boolean
+  /** Whether corporate bank transfer topup is enabled */
+  enable_bank_transfer?: boolean
+  /** Corporate bank transfer payee info (present only when enabled) */
+  bank_transfer?: BankTransferInfo
   /** Whether redemption code usage is enabled */
   enable_redemption?: boolean
   /** Whether compliance confirmation has been completed */
@@ -257,7 +275,12 @@ export interface UserWalletData {
 /**
  * Topup record status
  */
-export type TopupStatus = 'success' | 'pending' | 'expired'
+export type TopupStatus =
+  | 'success'
+  | 'pending'
+  | 'pending_review'
+  | 'rejected'
+  | 'expired'
 
 /**
  * Topup billing record
@@ -281,6 +304,12 @@ export interface TopupRecord {
   complete_time?: number
   /** Payment status */
   status: TopupStatus
+  /** Bank transfer serial number (bank transfer only) */
+  bank_serial?: string
+  /** User remark (bank transfer only) */
+  user_remark?: string
+  /** Admin review note or rejection reason (bank transfer only) */
+  review_note?: string
 }
 
 /**
@@ -296,4 +325,32 @@ export interface BillingHistoryResponse {
  */
 export interface CompleteOrderRequest {
   trade_no: string
+}
+
+/**
+ * Corporate bank transfer application request
+ */
+export interface BankTransferApplyRequest {
+  /** Topup amount (quota display unit) */
+  amount: number
+  /** Expected transfer amount computed by the server */
+  money: number
+  /** Bank transfer serial number */
+  bank_serial: string
+  /** Optional user remark */
+  user_remark?: string
+}
+
+/**
+ * Bank transfer apply response
+ */
+export type BankTransferApplyResponse = ApiResponse<{ trade_no: string }>
+
+/**
+ * Admin review request for bank transfer orders
+ */
+export interface ReviewOrderRequest {
+  trade_no: string
+  action: 'approve' | 'reject'
+  review_note?: string
 }

@@ -25,7 +25,9 @@ import { useSystemConfig } from '@/hooks/use-system-config'
 import { getSelf } from '@/lib/api'
 
 import { AffiliateRewardsCard } from './components/affiliate-rewards-card'
+import { BankTransferCard } from './components/bank-transfer-card'
 import { BillingHistoryDialog } from './components/dialogs/billing-history-dialog'
+import { BankTransferApplyDialog } from './components/dialogs/bank-transfer-apply-dialog'
 import { CreemConfirmDialog } from './components/dialogs/creem-confirm-dialog'
 import { PaymentConfirmDialog } from './components/dialogs/payment-confirm-dialog'
 import { TransferDialog } from './components/dialogs/transfer-dialog'
@@ -77,6 +79,7 @@ export function Wallet(props: WalletProps) {
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false)
   const [transferDialogOpen, setTransferDialogOpen] = useState(false)
   const [billingDialogOpen, setBillingDialogOpen] = useState(false)
+  const [bankTransferDialogOpen, setBankTransferDialogOpen] = useState(false)
   const [redemptionCode, setRedemptionCode] = useState('')
   const [creemDialogOpen, setCreemDialogOpen] = useState(false)
   const [selectedCreemProduct, setSelectedCreemProduct] =
@@ -353,6 +356,13 @@ export function Wallet(props: WalletProps) {
               />
             </div>
 
+            {topupInfo?.enable_bank_transfer && topupInfo?.bank_transfer && (
+              <BankTransferCard
+                info={topupInfo.bank_transfer}
+                onApply={() => setBankTransferDialogOpen(true)}
+              />
+            )}
+
             <AffiliateRewardsCard
               user={user}
               affiliateLink={affiliateLink}
@@ -397,6 +407,13 @@ export function Wallet(props: WalletProps) {
         onConfirm={handleTransfer}
         availableQuota={user?.aff_quota ?? 0}
         transferring={transferring}
+      />
+
+      <BankTransferApplyDialog
+        open={bankTransferDialogOpen}
+        onOpenChange={setBankTransferDialogOpen}
+        minTopup={getMinTopupAmount(topupInfo)}
+        onSuccess={fetchUser}
       />
 
       <BillingHistoryDialog

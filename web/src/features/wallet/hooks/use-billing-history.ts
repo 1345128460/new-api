@@ -28,6 +28,7 @@ import {
   getUserBillingHistory,
   getAllBillingHistory,
   completeOrder,
+  reviewOrder,
   isApiSuccess,
 } from '../api'
 import type { TopupRecord } from '../types'
@@ -123,6 +124,47 @@ export function useBillingHistory(options: UseBillingHistoryOptions = {}) {
   )
 
   /**
+   * Review a bank transfer order (admin only)
+   */
+  const handleReviewOrder = useCallback(
+    async (tradeNo: string, action: 'approve' | 'reject', reviewNote?: string) => {
+      if (!isAdmin) {
+        toast.error(i18next.t('Admin access required'))
+        return false
+      }
+
+      setCompleting(true)
+      try {
+        const response = await reviewOrder({
+          trade_no: tradeNo,
+          action,
+          review_note: reviewNote,
+        })
+        if (isApiSuccess(response)) {
+          toast.success(
+            i18next.t(
+              action === 'approve'
+                ? 'Order approved successfully'
+                : 'Order rejected successfully'
+            )
+          )
+          await fetchBillingHistory()
+          return true
+        } else {
+          handleServerError(response, i18next.t('Failed to review order'))
+          return false
+        }
+      } catch (error) {
+        handleServerError(error, i18next.t('Failed to review order'))
+        return false
+      } finally {
+        setCompleting(false)
+      }
+    },
+    [isAdmin, fetchBillingHistory]
+  )
+
+  /**
    * Change page
    */
   const handlePageChange = useCallback((newPage: number) => {
@@ -166,6 +208,7 @@ export function useBillingHistory(options: UseBillingHistoryOptions = {}) {
     handlePageSizeChange,
     handleSearch,
     handleCompleteOrder,
+    handleReviewOrder,
     refresh: fetchBillingHistory,
   }
 }

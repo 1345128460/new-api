@@ -27,6 +27,7 @@ import * as z from 'zod'
 
 import { JsonCodeEditor } from '@/components/json-code-editor'
 import { RiskAcknowledgementDialog } from '@/components/risk-acknowledgement-dialog'
+import { StatusBadge } from '@/components/status-badge'
 import {
   Alert,
   AlertAction,
@@ -198,13 +199,30 @@ const paymentSchema = z.object({
   WaffoPancakeMerchantID: z.string(),
   WaffoPancakePrivateKey: z.string(),
   WaffoPancakeReturnURL: z.string(),
+  BankTransferPayeeName: z.string(),
+  BankTransferPayeeAccount: z.string(),
+  BankTransferBankName: z.string(),
+  BankTransferDescription: z.string(),
 })
 
 type PaymentFormValues = z.infer<typeof paymentSchema>
 type WaffoFormFieldValues = Omit<WaffoSettingsValues, 'WaffoPayMethods'>
+type WaffoPancakeFormValues = WaffoPancakeSettingsValues
+export type BankTransferValues = {
+  payee_name: string
+  payee_account: string
+  bank_name: string
+  description: string
+}
+type BankTransferFormValues = Extract<
+  keyof PaymentFormValues,
+  `BankTransfer${string}`
+>
 type PaymentBaseFormValues = Omit<
   PaymentFormValues,
-  keyof WaffoFormFieldValues | keyof WaffoPancakeSettingsValues
+  | keyof WaffoFormFieldValues
+  | keyof WaffoPancakeFormValues
+  | BankTransferFormValues
 >
 
 const CURRENT_COMPLIANCE_TERMS_VERSION = 'v1'
@@ -221,6 +239,7 @@ type PaymentSettingsSectionProps = {
   defaultValues: PaymentBaseFormValues
   waffoDefaultValues: WaffoSettingsValues
   waffoPancakeDefaultValues: WaffoPancakeSettingsValues
+  bankTransferDefaultValues: BankTransferValues
   waffoPancakeProvisionedStoreID?: string
   waffoPancakeProvisionedProductID?: string
   complianceDefaults: PaymentComplianceDefaults
@@ -239,6 +258,7 @@ export function PaymentSettingsSection({
   defaultValues,
   waffoDefaultValues,
   waffoPancakeDefaultValues,
+  bankTransferDefaultValues,
   waffoPancakeProvisionedStoreID,
   waffoPancakeProvisionedProductID,
   complianceDefaults,
@@ -251,8 +271,17 @@ export function PaymentSettingsSection({
       ...defaultValues,
       ...waffoDefaultValues,
       ...waffoPancakeDefaultValues,
+      BankTransferPayeeName: bankTransferDefaultValues.payee_name,
+      BankTransferPayeeAccount: bankTransferDefaultValues.payee_account,
+      BankTransferBankName: bankTransferDefaultValues.bank_name,
+      BankTransferDescription: bankTransferDefaultValues.description,
     }),
-    [defaultValues, waffoDefaultValues, waffoPancakeDefaultValues]
+    [
+      defaultValues,
+      waffoDefaultValues,
+      waffoPancakeDefaultValues,
+      bankTransferDefaultValues,
+    ]
   )
   const initialRef = React.useRef(initialFormValues)
   const defaultsSignature = React.useMemo(
@@ -482,6 +511,10 @@ export function PaymentSettingsSection({
       WaffoPancakeReturnURL: removeTrailingSlash(
         values.WaffoPancakeReturnURL.trim()
       ),
+      BankTransferPayeeName: values.BankTransferPayeeName.trim(),
+      BankTransferPayeeAccount: values.BankTransferPayeeAccount.trim(),
+      BankTransferBankName: values.BankTransferBankName.trim(),
+      BankTransferDescription: values.BankTransferDescription.trim(),
       AlipayAppId: values.AlipayAppId.trim(),
       AlipayPrivateKey: values.AlipayPrivateKey.trim(),
       AlipayPublicKey: values.AlipayPublicKey.trim(),
@@ -540,6 +573,12 @@ export function PaymentSettingsSection({
       WaffoPancakeReturnURL: removeTrailingSlash(
         initialRef.current.WaffoPancakeReturnURL.trim()
       ),
+      BankTransferPayeeName: initialRef.current.BankTransferPayeeName.trim(),
+      BankTransferPayeeAccount:
+        initialRef.current.BankTransferPayeeAccount.trim(),
+      BankTransferBankName: initialRef.current.BankTransferBankName.trim(),
+      BankTransferDescription:
+        initialRef.current.BankTransferDescription.trim(),
       AlipayAppId: initialRef.current.AlipayAppId.trim(),
       AlipayPrivateKey: initialRef.current.AlipayPrivateKey.trim(),
       AlipayPublicKey: initialRef.current.AlipayPublicKey.trim(),
@@ -757,6 +796,34 @@ export function PaymentSettingsSection({
       updates.push({
         key: 'WeChatPayApiV3Key',
         value: sanitized.WeChatPayApiV3Key,
+      })
+    }
+
+    if (sanitized.BankTransferPayeeName !== initial.BankTransferPayeeName) {
+      updates.push({
+        key: 'bank_transfer.payee_name',
+        value: sanitized.BankTransferPayeeName,
+      })
+    }
+
+    if (sanitized.BankTransferPayeeAccount !== initial.BankTransferPayeeAccount) {
+      updates.push({
+        key: 'bank_transfer.payee_account',
+        value: sanitized.BankTransferPayeeAccount,
+      })
+    }
+
+    if (sanitized.BankTransferBankName !== initial.BankTransferBankName) {
+      updates.push({
+        key: 'bank_transfer.bank_name',
+        value: sanitized.BankTransferBankName,
+      })
+    }
+
+    if (sanitized.BankTransferDescription !== initial.BankTransferDescription) {
+      updates.push({
+        key: 'bank_transfer.description',
+        value: sanitized.BankTransferDescription,
       })
     }
 
@@ -1011,13 +1078,16 @@ export function PaymentSettingsSection({
           />
           <Tabs defaultValue='general' className='min-w-0'>
             <div className='overflow-x-auto pb-1'>
-              <TabsList className='grid min-w-[52rem] grid-cols-8'>
+              <TabsList className='grid min-w-[58rem] grid-cols-9'>
                 <TabsTrigger value='general'>{t('General')}</TabsTrigger>
                 <TabsTrigger value='epay'>Epay</TabsTrigger>
                 <TabsTrigger value='stripe'>{t('Stripe')}</TabsTrigger>
                 <TabsTrigger value='creem'>Creem</TabsTrigger>
                 <TabsTrigger value='alipay'>{t('Alipay')}</TabsTrigger>
                 <TabsTrigger value='wechat'>{t('WeChat Pay')}</TabsTrigger>
+                <TabsTrigger value='bank-transfer'>
+                  {t('Bank Transfer')}
+                </TabsTrigger>
                 <TabsTrigger value='waffo-pancake'>Waffo Pancake</TabsTrigger>
                 <TabsTrigger value='waffo'>Waffo</TabsTrigger>
               </TabsList>
@@ -2098,6 +2168,152 @@ export function PaymentSettingsSection({
                     )}
                   />
                 </div>
+              </div>
+            </TabsContent>
+
+            <TabsContent
+              value='bank-transfer'
+              className={paymentTabContentClassName}
+            >
+              <div className='space-y-4'>
+                <div>
+                  <h3 className='text-lg font-medium'>
+                    {t('Bank Transfer Gateway')}
+                  </h3>
+                  <p className='text-muted-foreground text-sm'>
+                    {t(
+                      'Corporate bank transfer collected offline. Users submit their bank serial number and an administrator reviews each request before quota is credited.'
+                    )}
+                  </p>
+                </div>
+
+                <div className='bg-muted/30 border-border/70 flex flex-row items-center justify-between gap-4 rounded-xl border px-3 py-2.5'>
+                  <div className='min-w-0 space-y-0.5'>
+                    <div className='text-sm font-medium'>
+                      {t('Activation Status')}
+                    </div>
+                    <p className='text-muted-foreground text-xs'>
+                      {t(
+                        'Bank transfer becomes active once the payee account is saved. Clear the payee account to disable it.'
+                      )}
+                    </p>
+                  </div>
+                  {bankTransferDefaultValues.payee_account.trim() ? (
+                    <StatusBadge
+                      label={t('Bank transfer is active')}
+                      variant='success'
+                      showDot
+                      copyable={false}
+                    />
+                  ) : (
+                    <StatusBadge
+                      label={t(
+                        'Bank transfer is inactive. Save the payee account to enable it.'
+                      )}
+                      variant='warning'
+                      showDot
+                      copyable={false}
+                    />
+                  )}
+                </div>
+
+                <div className='grid gap-6 md:grid-cols-3'>
+                  <FormField
+                    control={form.control}
+                    name='BankTransferPayeeName'
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t('Account Name')}</FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder={t('Corporate account holder name')}
+                            {...field}
+                            onChange={(event) =>
+                              field.onChange(event.target.value)
+                            }
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          {t('Shown to users on the bank transfer card')}
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name='BankTransferPayeeAccount'
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t('Bank Account')}</FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder={t('Corporate bank account number')}
+                            {...field}
+                            onChange={(event) =>
+                              field.onChange(event.target.value)
+                            }
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          {t(
+                            'Required. The feature is disabled until an account number is saved'
+                          )}
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name='BankTransferBankName'
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t('Bank Name')}</FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder={t('Bank and branch name')}
+                            {...field}
+                            onChange={(event) =>
+                              field.onChange(event.target.value)
+                            }
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          {t('Shown to users on the bank transfer card')}
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <FormField
+                  control={form.control}
+                  name='BankTransferDescription'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('Instructions')}</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          rows={3}
+                          placeholder={t(
+                            'Extra notes for users, such as transfer hours or review timing'
+                          )}
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormDescription>
+                        {t(
+                          'Displayed on the bank transfer card instead of the default description'
+                        )}
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
               </div>
             </TabsContent>
 

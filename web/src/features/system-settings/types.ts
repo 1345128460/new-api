@@ -388,6 +388,10 @@ export type BillingSettings = {
   // section (saved via /api/option/waffo-pancake/save).
   WaffoPancakeStoreID: string
   WaffoPancakeProductID: string
+  'bank_transfer.payee_name': string
+  'bank_transfer.payee_account': string
+  'bank_transfer.bank_name': string
+  'bank_transfer.description': string
   'checkin_setting.enabled': boolean
   'checkin_setting.min_quota': number
   'checkin_setting.max_quota': number

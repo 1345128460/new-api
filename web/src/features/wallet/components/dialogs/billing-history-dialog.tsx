@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { Search, Copy, Check, ChevronLeft, ChevronRight } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Dialog } from '@/components/dialog'
@@ -44,6 +44,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Textarea } from '@/components/ui/textarea'
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard'
 import { formatCurrencyFromUSD } from '@/lib/currency'
 import { formatNumber } from '@/lib/format'
@@ -58,6 +59,11 @@ import {
 interface BillingHistoryDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
+}
+
+interface ReviewTarget {
+  tradeNo: string
+  action: 'approve' | 'reject'
 }
 
 export function BillingHistoryDialog({
@@ -78,10 +84,27 @@ export function BillingHistoryDialog({
     handlePageSizeChange,
     handleSearch,
     handleCompleteOrder,
+    handleReviewOrder,
+    refresh,
   } = useBillingHistory()
 
   const [confirmTradeNo, setConfirmTradeNo] = useState<string | null>(null)
+  const [confirmReview, setConfirmReview] = useState<ReviewTarget | null>(null)
+  const [rejectNote, setRejectNote] = useState('')
   const { copyToClipboard, copiedText } = useCopyToClipboard({ notify: false })
+
+  // The dialog stays mounted on the wallet page, so the hook only fetches on
+  // mount and on page/keyword changes. Refetch every time it opens so freshly
+  // submitted bank transfer requests and admin reviews show up immediately.
+  const refreshRef = useRef(refresh)
+  useEffect(() => {
+    refreshRef.current = refresh
+  }, [refresh])
+  useEffect(() => {
+    if (open) {
+      refreshRef.current()
+    }
+  }, [open])
 
   const totalPages = Math.ceil(total / pageSize)
 
@@ -91,6 +114,23 @@ export function BillingHistoryDialog({
       if (success) {
         setConfirmTradeNo(null)
       }
+    }
+  }
+
+  const openReviewDialog = (target: ReviewTarget) => {
+    setRejectNote('')
+    setConfirmReview(target)
+  }
+
+  const handleConfirmReview = async () => {
+    if (!confirmReview) return
+    const success = await handleReviewOrder(
+      confirmReview.tradeNo,
+      confirmReview.action,
+      confirmReview.action === 'reject' ? rejectNote.trim() : undefined
+    )
+    if (success) {
+      setConfirmReview(null)
     }
   }
 
@@ -263,6 +303,53 @@ export function BillingHistoryDialog({
                             {formatNumber(record.money)}
                           </div>
                         </div>
+                        {record.bank_serial && (
+                          <div className='space-y-1'>
+                            <Label className='text-muted-foreground text-xs'>
+                              {t('Bank Serial Number')}
+                            </Label>
+                            <div className='flex items-center gap-1'>
+                              <code className='truncate font-mono text-sm font-medium'>
+                                {record.bank_serial}
+                              </code>
+                              <Button
+                                variant='ghost'
+                                size='sm'
+                                className='h-5 w-5 shrink-0 p-0'
+                                onClick={() => {
+                                  if (!record.bank_serial) return
+                                  copyToClipboard(record.bank_serial)
+                                }}
+                              >
+                                {copiedText === record.bank_serial ? (
+                                  <Check className='h-3 w-3' />
+                                ) : (
+                                  <Copy className='h-3 w-3' />
+                                )}
+                              </Button>
+                            </div>
+                          </div>
+                        )}
+                        {record.user_remark && (
+                          <div className='space-y-1'>
+                            <Label className='text-muted-foreground text-xs'>
+                              {t('Remark')}
+                            </Label>
+                            <div className='text-sm break-all'>
+                              {record.user_remark}
+                            </div>
+                          </div>
+                        )}
+                        {record.review_note && (
+                          <div className='col-span-2 space-y-1 sm:col-span-3'>
+                            <Label className='text-muted-foreground text-xs'>
+                              {t('Review Note')}
+                            </Label>
+                            <div className='text-sm break-all'>
+                              {record.review_note}
+                            </div>
+                          </div>
+                        )}
                       </div>
 
                       {/* Admin Actions */}
@@ -275,6 +362,35 @@ export function BillingHistoryDialog({
                             disabled={completing}
                           >
                             {t('Complete Order')}
+                          </Button>
+                        </div>
+                      )}
+                      {isAdmin && record.status === 'pending_review' && (
+                        <div className='mt-4 flex justify-end gap-2'>
+                          <Button
+                            size='sm'
+                            variant='outline'
+                            onClick={() =>
+                              openReviewDialog({
+                                tradeNo: record.trade_no,
+                                action: 'reject',
+                              })
+                            }
+                            disabled={completing}
+                          >
+                            {t('Reject')}
+                          </Button>
+                          <Button
+                            size='sm'
+                            onClick={() =>
+                              openReviewDialog({
+                                tradeNo: record.trade_no,
+                                action: 'approve',
+                              })
+                            }
+                            disabled={completing}
+                          >
+                            {t('Approve')}
                           </Button>
                         </div>
                       )}
@@ -343,6 +459,63 @@ export function BillingHistoryDialog({
             <AlertDialogAction
               onClick={handleConfirmComplete}
               disabled={completing}
+            >
+              {completing ? t('Processing...') : t('Confirm')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Review Bank Transfer Order Dialog */}
+      <AlertDialog
+        open={!!confirmReview}
+        onOpenChange={(open) => !open && setConfirmReview(null)}
+      >
+        <AlertDialogContent className='max-sm:w-[calc(100vw-1.5rem)] sm:max-w-md'>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {confirmReview?.action === 'approve'
+                ? t('Approve Bank Transfer')
+                : t('Reject Bank Transfer')}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirmReview?.action === 'approve'
+                ? t(
+                    'Confirm that the transfer has arrived in the corporate account. The user will be credited with the corresponding quota.'
+                  )
+                : t(
+                    'The request will be rejected and the user will see the rejection reason.'
+                  )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {confirmReview?.action === 'reject' && (
+            <div className='space-y-2'>
+              <Label
+                htmlFor='bank-transfer-reject-note'
+                className='text-muted-foreground text-xs font-medium tracking-wider uppercase'
+              >
+                {t('Rejection Reason')}
+              </Label>
+              <Textarea
+                id='bank-transfer-reject-note'
+                value={rejectNote}
+                onChange={(e) => setRejectNote(e.target.value)}
+                maxLength={255}
+                rows={3}
+              />
+            </div>
+          )}
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={completing}>
+              {t('Cancel')}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleConfirmReview}
+              disabled={
+                completing ||
+                (confirmReview?.action === 'reject' &&
+                  rejectNote.trim().length === 0)
+              }
             >
               {completing ? t('Processing...') : t('Confirm')}
             </AlertDialogAction>

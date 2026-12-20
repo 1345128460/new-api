@@ -41,6 +41,9 @@ import type {
   WaffoPancakePaymentResponse,
   AlipayDirectPaymentResponse,
   WechatDirectPaymentResponse,
+  BankTransferApplyRequest,
+  BankTransferApplyResponse,
+  ReviewOrderRequest,
 } from './types'
 
 // ============================================================================
@@ -271,5 +274,27 @@ export async function completeOrder(
   request: CompleteOrderRequest
 ): Promise<ApiResponse> {
   const res = await api.post('/api/user/topup/complete', request)
+  return res.data
+}
+
+/**
+ * Submit a corporate bank transfer topup application
+ */
+export async function applyBankTransfer(
+  request: BankTransferApplyRequest
+): Promise<BankTransferApplyResponse> {
+  const res = await api.post('/api/user/bank_transfer/apply', request, {
+    skipBusinessError: true,
+  } as Record<string, unknown>)
+  return res.data
+}
+
+/**
+ * Review a bank transfer order (admin only)
+ */
+export async function reviewOrder(
+  request: ReviewOrderRequest
+): Promise<ApiResponse> {
+  const res = await api.post('/api/user/topup/review', request)
   return res.data
 }

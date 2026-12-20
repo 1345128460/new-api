@@ -308,8 +308,10 @@ const (
 )
 
 const (
-	TopUpStatusPending = "pending"
-	TopUpStatusSuccess = "success"
-	TopUpStatusFailed  = "failed"
-	TopUpStatusExpired = "expired"
+	TopUpStatusPending       = "pending"
+	TopUpStatusPendingReview = "pending_review"
+	TopUpStatusSuccess       = "success"
+	TopUpStatusRejected      = "rejected"
+	TopUpStatusFailed        = "failed"
+	TopUpStatusExpired       = "expired"
 )

@@ -140,6 +140,20 @@ func GetTopUpInfo(c *gin.Context) {
 		}
 	}
 
+	// 对公转账为线下人工审核渠道，不进入 pay_methods 在线支付分派，
+	// 收款信息仅在功能开启时返回给登录用户。
+	enableBankTransfer := isBankTransferTopUpEnabled()
+	var bankTransferInfo any
+	if enableBankTransfer {
+		setting := operation_setting.GetBankTransferSetting()
+		bankTransferInfo = gin.H{
+			"payee_name":    setting.PayeeName,
+			"payee_account": setting.PayeeAccount,
+			"bank_name":     setting.BankName,
+			"description":   setting.Description,
+		}
+	}
+
 	data := gin.H{
 		"enable_online_topup":              isEpayTopUpEnabled(),
 		"enable_stripe_topup":              isStripeTopUpEnabled(),
@@ -148,6 +162,8 @@ func GetTopUpInfo(c *gin.Context) {
 		"enable_waffo_pancake_topup":       enableWaffoPancake,
 		"enable_alipay_topup":              enableAlipay,
 		"enable_wechat_topup":              enableWechat,
+		"enable_bank_transfer":             enableBankTransfer,
+		"bank_transfer":                    bankTransferInfo,
 		"enable_redemption":                complianceConfirmed,
 		"payment_compliance_confirmed":     complianceConfirmed,
 		"payment_compliance_terms_version": operation_setting.CurrentComplianceTermsVersion,
