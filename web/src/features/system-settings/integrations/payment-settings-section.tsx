@@ -203,6 +203,9 @@ const paymentSchema = z.object({
   BankTransferPayeeAccount: z.string(),
   BankTransferBankName: z.string(),
   BankTransferDescription: z.string(),
+  InvoiceEnabled: z.boolean(),
+  InvoiceMinAmount: z.coerce.number().min(0),
+  InvoiceDescription: z.string(),
 })
 
 type PaymentFormValues = z.infer<typeof paymentSchema>
@@ -218,11 +221,18 @@ type BankTransferFormValues = Extract<
   keyof PaymentFormValues,
   `BankTransfer${string}`
 >
+export type InvoiceValues = {
+  enabled: boolean
+  min_amount: number
+  description: string
+}
+type InvoiceFormValues = Extract<keyof PaymentFormValues, `Invoice${string}`>
 type PaymentBaseFormValues = Omit<
   PaymentFormValues,
   | keyof WaffoFormFieldValues
   | keyof WaffoPancakeFormValues
   | BankTransferFormValues
+  | InvoiceFormValues
 >
 
 const CURRENT_COMPLIANCE_TERMS_VERSION = 'v1'
@@ -240,6 +250,7 @@ type PaymentSettingsSectionProps = {
   waffoDefaultValues: WaffoSettingsValues
   waffoPancakeDefaultValues: WaffoPancakeSettingsValues
   bankTransferDefaultValues: BankTransferValues
+  invoiceDefaultValues: InvoiceValues
   waffoPancakeProvisionedStoreID?: string
   waffoPancakeProvisionedProductID?: string
   complianceDefaults: PaymentComplianceDefaults
@@ -259,6 +270,7 @@ export function PaymentSettingsSection({
   waffoDefaultValues,
   waffoPancakeDefaultValues,
   bankTransferDefaultValues,
+  invoiceDefaultValues,
   waffoPancakeProvisionedStoreID,
   waffoPancakeProvisionedProductID,
   complianceDefaults,
@@ -275,12 +287,16 @@ export function PaymentSettingsSection({
       BankTransferPayeeAccount: bankTransferDefaultValues.payee_account,
       BankTransferBankName: bankTransferDefaultValues.bank_name,
       BankTransferDescription: bankTransferDefaultValues.description,
+      InvoiceEnabled: invoiceDefaultValues.enabled,
+      InvoiceMinAmount: invoiceDefaultValues.min_amount,
+      InvoiceDescription: invoiceDefaultValues.description,
     }),
     [
       defaultValues,
       waffoDefaultValues,
       waffoPancakeDefaultValues,
       bankTransferDefaultValues,
+      invoiceDefaultValues,
     ]
   )
   const initialRef = React.useRef(initialFormValues)
@@ -515,6 +531,9 @@ export function PaymentSettingsSection({
       BankTransferPayeeAccount: values.BankTransferPayeeAccount.trim(),
       BankTransferBankName: values.BankTransferBankName.trim(),
       BankTransferDescription: values.BankTransferDescription.trim(),
+      InvoiceEnabled: values.InvoiceEnabled,
+      InvoiceMinAmount: values.InvoiceMinAmount,
+      InvoiceDescription: values.InvoiceDescription.trim(),
       AlipayAppId: values.AlipayAppId.trim(),
       AlipayPrivateKey: values.AlipayPrivateKey.trim(),
       AlipayPublicKey: values.AlipayPublicKey.trim(),
@@ -579,6 +598,9 @@ export function PaymentSettingsSection({
       BankTransferBankName: initialRef.current.BankTransferBankName.trim(),
       BankTransferDescription:
         initialRef.current.BankTransferDescription.trim(),
+      InvoiceEnabled: initialRef.current.InvoiceEnabled,
+      InvoiceMinAmount: initialRef.current.InvoiceMinAmount,
+      InvoiceDescription: initialRef.current.InvoiceDescription.trim(),
       AlipayAppId: initialRef.current.AlipayAppId.trim(),
       AlipayPrivateKey: initialRef.current.AlipayPrivateKey.trim(),
       AlipayPublicKey: initialRef.current.AlipayPublicKey.trim(),
@@ -824,6 +846,27 @@ export function PaymentSettingsSection({
       updates.push({
         key: 'bank_transfer.description',
         value: sanitized.BankTransferDescription,
+      })
+    }
+
+    if (sanitized.InvoiceEnabled !== initial.InvoiceEnabled) {
+      updates.push({
+        key: 'invoice_setting.enabled',
+        value: sanitized.InvoiceEnabled,
+      })
+    }
+
+    if (sanitized.InvoiceMinAmount !== initial.InvoiceMinAmount) {
+      updates.push({
+        key: 'invoice_setting.min_amount',
+        value: sanitized.InvoiceMinAmount,
+      })
+    }
+
+    if (sanitized.InvoiceDescription !== initial.InvoiceDescription) {
+      updates.push({
+        key: 'invoice_setting.description',
+        value: sanitized.InvoiceDescription,
       })
     }
 
@@ -1078,7 +1121,7 @@ export function PaymentSettingsSection({
           />
           <Tabs defaultValue='general' className='min-w-0'>
             <div className='overflow-x-auto pb-1'>
-              <TabsList className='grid min-w-[58rem] grid-cols-9'>
+              <TabsList className='grid min-w-[64rem] grid-cols-10'>
                 <TabsTrigger value='general'>{t('General')}</TabsTrigger>
                 <TabsTrigger value='epay'>Epay</TabsTrigger>
                 <TabsTrigger value='stripe'>{t('Stripe')}</TabsTrigger>
@@ -1088,6 +1131,7 @@ export function PaymentSettingsSection({
                 <TabsTrigger value='bank-transfer'>
                   {t('Bank Transfer')}
                 </TabsTrigger>
+                <TabsTrigger value='invoice'>{t('Invoice')}</TabsTrigger>
                 <TabsTrigger value='waffo-pancake'>Waffo Pancake</TabsTrigger>
                 <TabsTrigger value='waffo'>Waffo</TabsTrigger>
               </TabsList>
@@ -2309,6 +2353,94 @@ export function PaymentSettingsSection({
                         {t(
                           'Displayed on the bank transfer card instead of the default description'
                         )}
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </TabsContent>
+
+            <TabsContent
+              value='invoice'
+              className={paymentTabContentClassName}
+            >
+              <div className='space-y-4'>
+                <div>
+                  <h3 className='text-lg font-medium'>{t('Invoice Settings')}</h3>
+                  <p className='text-muted-foreground text-sm'>
+                    {t(
+                      'Users can request an e-VAT ordinary invoice for completed top-up orders. The platform only collects the invoice title, tax number, and email; an administrator issues the invoice manually and delivers it by email.'
+                    )}
+                  </p>
+                </div>
+
+                <FormField
+                  control={form.control}
+                  name='InvoiceEnabled'
+                  render={({ field }) => (
+                    <SettingsSwitchItem>
+                      <SettingsSwitchContent>
+                        <FormLabel>{t('Enable invoice requests')}</FormLabel>
+                        <FormDescription>
+                          {t(
+                            'Allow users to submit invoice requests from their billing history'
+                          )}
+                        </FormDescription>
+                      </SettingsSwitchContent>
+                      <FormControl>
+                        <Switch
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                        />
+                      </FormControl>
+                    </SettingsSwitchItem>
+                  )}
+                />
+
+                <div className='grid gap-6 md:grid-cols-2 md:items-start'>
+                  <FormField
+                    control={form.control}
+                    name='InvoiceMinAmount'
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t('Minimum invoice amount')}</FormLabel>
+                        <FormControl>
+                          <Input
+                            type='number'
+                            step='0.01'
+                            min={0}
+                            {...safeNumberFieldProps(field)}
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          {t(
+                            'Orders with a payment amount below this value cannot be invoiced. 0 means no minimum'
+                          )}
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <FormField
+                  control={form.control}
+                  name='InvoiceDescription'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('Invoice instructions')}</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          rows={3}
+                          placeholder={t(
+                            'Extra notes for users, such as invoice issuing schedule or contact information'
+                          )}
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormDescription>
+                        {t('Displayed in the invoice request dialog')}
                       </FormDescription>
                       <FormMessage />
                     </FormItem>

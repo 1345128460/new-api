@@ -98,6 +98,11 @@ function PaymentFixture(props: { values: PaymentValues }) {
           bank_name: '',
           description: '',
         }}
+        invoiceDefaultValues={{
+          enabled: false,
+          min_amount: 0,
+          description: '',
+        }}
         complianceDefaults={{
           confirmed: true,
           termsVersion: 'v1',

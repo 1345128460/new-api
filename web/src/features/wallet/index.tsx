@@ -419,6 +419,9 @@ export function Wallet(props: WalletProps) {
       <BillingHistoryDialog
         open={billingDialogOpen}
         onOpenChange={setBillingDialogOpen}
+        enableInvoiceRequest={topupInfo?.enable_invoice_request}
+        invoiceMinAmount={topupInfo?.invoice_min_amount}
+        invoiceDescription={topupInfo?.invoice_description}
       />
 
       <CreemConfirmDialog

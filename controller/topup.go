@@ -154,6 +154,10 @@ func GetTopUpInfo(c *gin.Context) {
 		}
 	}
 
+	// 发票申请同样为人工流程，不进入支付分派；字段始终返回，
+	// 前端根据 enable_invoice_request 决定是否展示入口。
+	invoiceSetting := operation_setting.GetInvoiceSetting()
+
 	data := gin.H{
 		"enable_online_topup":              isEpayTopUpEnabled(),
 		"enable_stripe_topup":              isStripeTopUpEnabled(),
@@ -164,6 +168,9 @@ func GetTopUpInfo(c *gin.Context) {
 		"enable_wechat_topup":              enableWechat,
 		"enable_bank_transfer":             enableBankTransfer,
 		"bank_transfer":                    bankTransferInfo,
+		"enable_invoice_request":           invoiceSetting.Enabled,
+		"invoice_min_amount":               invoiceSetting.MinAmount,
+		"invoice_description":              invoiceSetting.Description,
 		"enable_redemption":                complianceConfirmed,
 		"payment_compliance_confirmed":     complianceConfirmed,
 		"payment_compliance_terms_version": operation_setting.CurrentComplianceTermsVersion,

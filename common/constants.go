@@ -315,3 +315,9 @@ const (
 	TopUpStatusFailed        = "failed"
 	TopUpStatusExpired       = "expired"
 )
+
+const (
+	InvoiceStatusPending  = "pending"
+	InvoiceStatusIssued   = "issued"
+	InvoiceStatusRejected = "rejected"
+)

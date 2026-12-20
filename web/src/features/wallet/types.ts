@@ -178,6 +178,12 @@ export interface TopupInfo {
   enable_bank_transfer?: boolean
   /** Corporate bank transfer payee info (present only when enabled) */
   bank_transfer?: BankTransferInfo
+  /** Whether invoice requests are enabled */
+  enable_invoice_request?: boolean
+  /** Minimum payment amount of an order eligible for invoicing */
+  invoice_min_amount?: number
+  /** Optional invoice instructions shown to users */
+  invoice_description?: string
   /** Whether redemption code usage is enabled */
   enable_redemption?: boolean
   /** Whether compliance confirmation has been completed */
@@ -352,5 +358,56 @@ export type BankTransferApplyResponse = ApiResponse<{ trade_no: string }>
 export interface ReviewOrderRequest {
   trade_no: string
   action: 'approve' | 'reject'
+  review_note?: string
+}
+
+/**
+ * Invoice request status
+ */
+export type InvoiceStatus = 'pending' | 'issued' | 'rejected'
+
+/**
+ * Invoice request for a completed topup order
+ */
+export interface InvoiceRequestRecord {
+  id: number
+  user_id: number
+  trade_no: string
+  amount: number
+  title: string
+  tax_no: string
+  email: string
+  status: InvoiceStatus
+  invoice_no: string
+  review_note: string
+  create_time: number
+  complete_time: number
+}
+
+/**
+ * Invoice list response
+ */
+export interface InvoiceListResponse {
+  items: InvoiceRequestRecord[]
+  total: number
+}
+
+/**
+ * Invoice application request
+ */
+export interface InvoiceApplyRequest {
+  trade_no: string
+  title: string
+  tax_no: string
+  email: string
+}
+
+/**
+ * Admin review request for invoice applications
+ */
+export interface ReviewInvoiceRequest {
+  id: number
+  action: 'approve' | 'reject'
+  invoice_no?: string
   review_note?: string
 }

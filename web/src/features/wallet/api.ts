@@ -44,6 +44,10 @@ import type {
   BankTransferApplyRequest,
   BankTransferApplyResponse,
   ReviewOrderRequest,
+  InvoiceApplyRequest,
+  InvoiceRequestRecord,
+  InvoiceListResponse,
+  ReviewInvoiceRequest,
 } from './types'
 
 // ============================================================================
@@ -296,5 +300,59 @@ export async function reviewOrder(
   request: ReviewOrderRequest
 ): Promise<ApiResponse> {
   const res = await api.post('/api/user/topup/review', request)
+  return res.data
+}
+
+/**
+ * Submit an invoice request for a completed topup order
+ */
+export async function applyInvoiceRequest(
+  request: InvoiceApplyRequest
+): Promise<ApiResponse<InvoiceRequestRecord>> {
+  const res = await api.post('/api/user/invoice/apply', request)
+  return res.data
+}
+
+/**
+ * Get invoice requests of the current user
+ */
+export async function getMyInvoices(
+  page: number,
+  pageSize: number
+): Promise<ApiResponse<InvoiceListResponse>> {
+  const params = new URLSearchParams({
+    p: page.toString(),
+    page_size: pageSize.toString(),
+  })
+  const res = await api.get(`/api/user/invoice/self?${params.toString()}`)
+  return res.data
+}
+
+/**
+ * Get all invoice requests (admin only)
+ */
+export async function getAllInvoices(
+  page: number,
+  pageSize: number,
+  keyword?: string
+): Promise<ApiResponse<InvoiceListResponse>> {
+  const params = new URLSearchParams({
+    p: page.toString(),
+    page_size: pageSize.toString(),
+  })
+  if (keyword) {
+    params.append('keyword', keyword)
+  }
+  const res = await api.get(`/api/user/invoice/list?${params.toString()}`)
+  return res.data
+}
+
+/**
+ * Review an invoice request (admin only)
+ */
+export async function reviewInvoice(
+  request: ReviewInvoiceRequest
+): Promise<ApiResponse> {
+  const res = await api.post('/api/user/invoice/review', request)
   return res.data
 }

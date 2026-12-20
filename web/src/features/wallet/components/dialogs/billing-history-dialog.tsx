@@ -16,8 +16,15 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Search, Copy, Check, ChevronLeft, ChevronRight } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import {
+  Search,
+  Copy,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Receipt,
+} from 'lucide-react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Dialog } from '@/components/dialog'
@@ -55,10 +62,20 @@ import {
   getPaymentMethodName,
   formatTimestamp,
 } from '../../lib/billing'
+import { getMyInvoices, isApiSuccess } from '../../api'
+import type { InvoiceRequestRecord } from '../../types'
+import { InvoiceApplyDialog } from './invoice-apply-dialog'
+import { InvoicesDialog } from './invoices-dialog'
 
 interface BillingHistoryDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** Whether invoice requests are enabled (from topup info) */
+  enableInvoiceRequest?: boolean
+  /** Minimum order payment amount eligible for invoicing */
+  invoiceMinAmount?: number
+  /** Invoice instructions shown in the apply dialog */
+  invoiceDescription?: string
 }
 
 interface ReviewTarget {
@@ -66,9 +83,17 @@ interface ReviewTarget {
   action: 'approve' | 'reject'
 }
 
+interface InvoiceApplyTarget {
+  tradeNo: string
+  amount: number
+}
+
 export function BillingHistoryDialog({
   open,
   onOpenChange,
+  enableInvoiceRequest,
+  invoiceMinAmount,
+  invoiceDescription,
 }: BillingHistoryDialogProps) {
   const { t } = useTranslation()
   const {
@@ -93,16 +118,46 @@ export function BillingHistoryDialog({
   const [rejectNote, setRejectNote] = useState('')
   const { copyToClipboard, copiedText } = useCopyToClipboard({ notify: false })
 
+  // Invoice status of each order, keyed by trade_no (latest request wins).
+  const [invoicesOpen, setInvoicesOpen] = useState(false)
+  const [applyTarget, setApplyTarget] = useState<InvoiceApplyTarget | null>(
+    null
+  )
+  const [invoiceByTradeNo, setInvoiceByTradeNo] = useState<
+    Record<string, InvoiceRequestRecord>
+  >({})
+
+  const fetchInvoiceStatuses = useCallback(async () => {
+    if (!enableInvoiceRequest) return
+    try {
+      const response = await getMyInvoices(1, 100)
+      if (isApiSuccess(response) && response.data) {
+        const map: Record<string, InvoiceRequestRecord> = {}
+        for (const item of response.data.items || []) {
+          if (!map[item.trade_no]) {
+            map[item.trade_no] = item
+          }
+        }
+        setInvoiceByTradeNo(map)
+      }
+    } catch {
+      // Invoice badges are best-effort; billing history itself still renders.
+    }
+  }, [enableInvoiceRequest])
+
   // The dialog stays mounted on the wallet page, so the hook only fetches on
   // mount and on page/keyword changes. Refetch every time it opens so freshly
   // submitted bank transfer requests and admin reviews show up immediately.
   const refreshRef = useRef(refresh)
+  const invoiceFetchRef = useRef(fetchInvoiceStatuses)
   useEffect(() => {
     refreshRef.current = refresh
-  }, [refresh])
+    invoiceFetchRef.current = fetchInvoiceStatuses
+  }, [refresh, fetchInvoiceStatuses])
   useEffect(() => {
     if (open) {
       refreshRef.current()
+      invoiceFetchRef.current()
     }
   }, [open])
 
@@ -183,6 +238,17 @@ export function BillingHistoryDialog({
                 </SelectGroup>
               </SelectContent>
             </Select>
+            {enableInvoiceRequest && (
+              <Button
+                variant='outline'
+                size='sm'
+                className='h-9 shrink-0'
+                onClick={() => setInvoicesOpen(true)}
+              >
+                <Receipt className='h-4 w-4' />
+                {isAdmin ? t('Invoice Requests') : t('My Invoices')}
+              </Button>
+            )}
           </div>
 
           {/* Records List */}
@@ -228,6 +294,35 @@ export function BillingHistoryDialog({
               <div className='space-y-3'>
                 {records.map((record) => {
                   const statusConfig = getStatusConfig(record.status)
+                  const latestInvoice = invoiceByTradeNo[record.trade_no]
+                  let invoiceBadge: ReactNode = null
+                  if (
+                    latestInvoice &&
+                    (latestInvoice.status === 'pending' ||
+                      latestInvoice.status === 'issued')
+                  ) {
+                    invoiceBadge = (
+                      <StatusBadge
+                        label={
+                          latestInvoice.status === 'pending'
+                            ? t('Invoice Pending')
+                            : t('Issued')
+                        }
+                        variant={
+                          latestInvoice.status === 'pending'
+                            ? 'warning'
+                            : 'success'
+                        }
+                        showDot
+                        copyable={false}
+                      />
+                    )
+                  }
+                  const invoiceEligible =
+                    record.status === 'success' &&
+                    (invoiceMinAmount === undefined ||
+                      invoiceMinAmount <= 0 ||
+                      record.money >= invoiceMinAmount)
                   return (
                     <div
                       key={record.id}
@@ -271,6 +366,7 @@ export function BillingHistoryDialog({
                           showDot
                           copyable={false}
                         />
+                        {invoiceBadge}
                       </div>
 
                       {/* Details Grid */}
@@ -351,6 +447,29 @@ export function BillingHistoryDialog({
                           </div>
                         )}
                       </div>
+
+                      {/* Invoice Actions */}
+                      {!isAdmin &&
+                        enableInvoiceRequest &&
+                        invoiceEligible &&
+                        (!latestInvoice ||
+                          latestInvoice.status === 'rejected') && (
+                          <div className='mt-4 flex justify-end'>
+                            <Button
+                              size='sm'
+                              variant='outline'
+                              onClick={() =>
+                                setApplyTarget({
+                                  tradeNo: record.trade_no,
+                                  amount: record.money,
+                                })
+                              }
+                            >
+                              <Receipt className='mr-2 h-4 w-4' />
+                              {t('Apply for Invoice')}
+                            </Button>
+                          </div>
+                        )}
 
                       {/* Admin Actions */}
                       {isAdmin && record.status === 'pending' && (
@@ -522,6 +641,22 @@ export function BillingHistoryDialog({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Invoice Apply Dialog */}
+      <InvoiceApplyDialog
+        open={!!applyTarget}
+        onOpenChange={(nextOpen) => !nextOpen && setApplyTarget(null)}
+        tradeNo={applyTarget?.tradeNo ?? ''}
+        amount={applyTarget?.amount ?? 0}
+        description={invoiceDescription}
+        onSuccess={() => {
+          setApplyTarget(null)
+          invoiceFetchRef.current()
+        }}
+      />
+
+      {/* Invoice Requests Dialog */}
+      <InvoicesDialog open={invoicesOpen} onOpenChange={setInvoicesOpen} />
     </>
   )
 }

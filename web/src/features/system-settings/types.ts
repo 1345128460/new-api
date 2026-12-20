@@ -392,6 +392,9 @@ export type BillingSettings = {
   'bank_transfer.payee_account': string
   'bank_transfer.bank_name': string
   'bank_transfer.description': string
+  'invoice_setting.enabled': boolean
+  'invoice_setting.min_amount': number
+  'invoice_setting.description': string
   'checkin_setting.enabled': boolean
   'checkin_setting.min_quota': number
   'checkin_setting.max_quota': number

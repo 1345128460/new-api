@@ -195,6 +195,11 @@ const BILLING_SECTIONS = [
           bank_name: settings['bank_transfer.bank_name'] ?? '',
           description: settings['bank_transfer.description'] ?? '',
         }}
+        invoiceDefaultValues={{
+          enabled: settings['invoice_setting.enabled'] ?? false,
+          min_amount: settings['invoice_setting.min_amount'] ?? 0,
+          description: settings['invoice_setting.description'] ?? '',
+        }}
         waffoPancakeProvisionedStoreID={settings.WaffoPancakeStoreID ?? ''}
         waffoPancakeProvisionedProductID={settings.WaffoPancakeProductID ?? ''}
         complianceDefaults={{

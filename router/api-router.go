@@ -146,6 +146,8 @@ func SetApiRouter(router *gin.Engine) {
 				selfRoute.POST("/alipay/pay", middleware.CriticalRateLimit(), controller.RequestAlipayPay)
 				selfRoute.POST("/wechat/pay", middleware.CriticalRateLimit(), controller.RequestWechatPay)
 				selfRoute.POST("/bank_transfer/apply", middleware.CriticalRateLimit(), controller.RequestBankTransfer)
+				selfRoute.POST("/invoice/apply", middleware.CriticalRateLimit(), controller.RequestInvoice)
+				selfRoute.GET("/invoice/self", controller.GetMyInvoices)
 				selfRoute.POST("/aff_transfer", middleware.UserCriticalRateLimit("aff-transfer"), controller.TransferAffQuota)
 				selfRoute.PUT("/setting", controller.UpdateUserSetting)
 
@@ -181,6 +183,8 @@ func SetApiRouter(router *gin.Engine) {
 				adminRoute.GET("/topup", controller.GetAllTopUps)
 				adminRoute.POST("/topup/complete", controller.AdminCompleteTopUp)
 				adminRoute.POST("/topup/review", controller.AdminReviewTopUp)
+				adminRoute.GET("/invoice/list", controller.AdminListInvoices)
+				adminRoute.POST("/invoice/review", controller.AdminReviewInvoice)
 				adminRoute.GET("/search", controller.SearchUsers)
 				adminRoute.GET("/:id/oauth/bindings", controller.GetUserOAuthBindingsByAdmin)
 				adminRoute.DELETE("/:id/oauth/bindings/:provider_id", controller.UnbindCustomOAuthByAdmin)
